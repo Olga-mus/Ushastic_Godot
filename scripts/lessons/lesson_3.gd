@@ -27,18 +27,20 @@ func _on_start_button_pressed():
 	#await play_ushastik_voice("greetingRhythmRu.mp3")
 	ushastic_container.ushastic_move_left()
 	cards_container.show()
-	#await play_ushastik_voice("longSoundsRu.mp3")
-		# 1. Запускаем фоновую песню (без ожидания окончания!)
-	play_song("songPiano.mp3")
 	
-	# 2. Сразу начинаем играть "da.mp3" 4 раза подряд
-	await play_ushastik_voice("da.mp3")
-	await play_ushastik_voice("da.mp3")
-	await play_ushastik_voice("da.mp3")
-	await play_ushastik_voice("da.mp3")
-
+	# 1. ЗАРАНЕЕ загружаем файлы в память (убирает задержку при старте)
+	song_player.stream = load("res://assets/sounds/lesson3/songPiano.mp3")
+	voice_player.stream = load("res://assets/sounds/lesson3/da.mp3")
 	
-	# 3. Когда все 4 раза "da" закончились — останавливаем песню
+	# 2. Запускаем песню
+	song_player.play()
+	
+	# 3. Запускаем "da" 4 раз (через цикл, чтобы не дублировать код)
+	for i in range(4):
+		voice_player.play() # Звук уже в памяти, задержки не будет
+		await voice_player.finished
+	
+	# 4. Останавливаем музыку
 	song_player.stop()
 
 
@@ -49,14 +51,6 @@ func play_ushastik_voice(file_name: String):
 	voice_player.play()
 	await voice_player.finished
 	
-func play_rhythm_voice(file_name: String):
-	rhythm_player.stream = load("res://assets/sounds/lesson3/" + file_name)
-	rhythm_player.play()
-	await rhythm_player.finished
-	
-func play_song(file_name: String):
-	song_player.stream = load("res://assets/sounds/lesson3/" + file_name)
-	song_player.play()
 # ⭐ ТЕСТ: Нажми E, чтобы Ушастик прыгнул
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
