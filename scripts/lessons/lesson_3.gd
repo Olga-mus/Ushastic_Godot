@@ -37,11 +37,50 @@ func _on_start_button_pressed():
 	
 	# 3. Запускаем "da" 4 раз (через цикл, чтобы не дублировать код)
 	for i in range(4):
+		# Получаем карточку текущего ежика (0, 1, 2, 3)
+		var current_card = rhythm_box.get_child(i)
+		
+		# ⭐ ПОДКРАШИВАЕМ: Возвращаем нормальный (яркий) цвет
+		current_card.modulate = Color(1, 1, 1, 1) 
+		
+		# ⭐ ДЕЛАЕМ "ПРУЖИНКУ" (чтобы было интереснее)
+		var tween = create_tween()
+		current_card.pivot_offset = current_card.size / 2 # Центр для масштабирования
+		tween.tween_property(current_card, "scale", Vector2(1.2, 1.2), 0.1)
+		tween.tween_property(current_card, "scale", Vector2(1.0, 1.0), 0.1)
+		
 		voice_player.play() # Звук уже в памяти, задержки не будет
 		await voice_player.finished
 	
 	# 4. Останавливаем музыку
 	song_player.stop()
+	#надо чтобы появились во втором ряду карточки с хлопками 
+	
+	# ⭐ ПОКАЗЫВАЕМ 4 КАРТОЧКИ С ХЛОПКАМИ (С ЭФФЕКТОМ ПРУЖИНКИ)
+	# ========================================================
+	clap_box.show() 
+	
+	for i in range(4): # Берем только первых 4 карточки (индексы 0, 1, 2, 3)
+		var card = clap_box.get_child(i)
+		card.show()
+		
+		# ⭐ Начинаем с размера 0 (чтобы она "выпрыгнула")
+		card.scale = Vector2(0, 0)
+		card.pivot_offset = card.size / 2
+		
+		# ⭐ Создаем эффект пружинки
+		var tween = create_tween()
+		tween.tween_property(card, "scale", Vector2(1.2, 1.2), 0.15)\
+			.set_trans(Tween.TRANS_SINE)
+		tween.tween_property(card, "scale", Vector2(1.0, 1.0), 0.15)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			
+		# ⭐ Небольшая пауза (0.15 сек), чтобы карточки появлялись по очереди, а не все разом
+		await get_tree().create_timer(0.15).timeout
+	# ========================================================
+	
+	await play_ushastik_voice("clapTogetherRu.mp3")
+	
 
 
 	
@@ -66,6 +105,8 @@ func setup_cards():
 		if i < 4:
 			card.show()
 		# Остальные (Пчелки) — скрываем
+		# ⭐ Делаем ежиков бледными/темными в начале
+			card.modulate = Color(0.5, 0.5, 0.5, 1.0) 
 		else:
 			card.hide()
 			
