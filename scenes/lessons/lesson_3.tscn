@@ -1,0 +1,146 @@
+[gd_scene format=3 uid="uid://cag0ig46dpp5y"]
+
+[ext_resource type="PackedScene" uid="uid://ur4hggi5nsam" path="res://scenes/lessons/base_lesson_1.tscn" id="1_d0vsi"]
+[ext_resource type="Script" uid="uid://cswmi0yudljog" path="res://scripts/lessons/lesson_3.gd" id="2_5imls"]
+[ext_resource type="Script" uid="uid://ck2chewwf5a86" path="res://scripts/lessons/persons_container_3.gd" id="3_pbavo"]
+[ext_resource type="Script" uid="uid://cmirplbebhveh" path="res://scripts/ushastic_container_3.gd" id="4_8srgr"]
+[ext_resource type="AudioStream" uid="uid://datrkmla0tyr2" path="res://assets/sounds/lesson3/greetingRhythmRu.mp3" id="4_hqg1x"]
+[ext_resource type="PackedScene" uid="uid://cp6gfv476nw74" path="res://scenes/hedgehogCard.tscn" id="5_oqhly"]
+[ext_resource type="PackedScene" uid="uid://bg3virnepc3i0" path="res://scenes/bee_card.tscn" id="6_04ux0"]
+[ext_resource type="PackedScene" uid="uid://jsaabbw7gyke" path="res://scenes/clapCard.tscn" id="6_k0w4a"]
+[ext_resource type="PackedScene" uid="uid://cbx7sa3g3rpc0" path="res://scenes/clapCard2.tscn" id="8_ftt1n"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8srgr"]
+bg_color = Color(0.8627451, 0.90588236, 0.78039217, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.5254902, 0.65882355, 0.42352942, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
+[node name="Lesson" unique_id=1921475603 instance=ExtResource("1_d0vsi")]
+script = ExtResource("2_5imls")
+
+[node name="PersonsContainer" parent="MarginContainer/VBoxContainer" parent_id_path=PackedInt32Array(815305948) index="1" unique_id=1618720116]
+script = ExtResource("3_pbavo")
+
+[node name="UshasticContainer" parent="MarginContainer/VBoxContainer/PersonsContainer" index="0" unique_id=1460492550]
+script = ExtResource("4_8srgr")
+
+[node name="CardsContainer" type="PanelContainer" parent="MarginContainer/VBoxContainer/PersonsContainer" index="1" unique_id=1450692201]
+custom_minimum_size = Vector2(1000, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_8srgr")
+
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer" index="0" unique_id=374127854]
+layout_mode = 2
+theme_override_constants/margin_left = 60
+theme_override_constants/margin_top = 60
+theme_override_constants/margin_right = 60
+theme_override_constants/margin_bottom = 60
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer" index="0" unique_id=1758583854]
+layout_mode = 2
+theme_override_constants/separation = 40
+
+[node name="BoxContainerRtythm" type="BoxContainer" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer" index="0" unique_id=1075972591]
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+theme_override_constants/separation = 30
+alignment = 1
+
+[node name="Base_Card_Hedgehog1" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerRtythm" index="0" unique_id=93412644 instance=ExtResource("5_oqhly")]
+visible = false
+custom_minimum_size = Vector2(200, 100)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Hedgehog2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerRtythm" index="1" unique_id=1768461919 instance=ExtResource("5_oqhly")]
+visible = false
+custom_minimum_size = Vector2(200, 100)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Hedgehog3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerRtythm" index="2" unique_id=1869021680 instance=ExtResource("5_oqhly")]
+visible = false
+custom_minimum_size = Vector2(200, 100)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Hedgehog4" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerRtythm" index="3" unique_id=1463821216 instance=ExtResource("5_oqhly")]
+visible = false
+custom_minimum_size = Vector2(200, 100)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Bee1" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerRtythm" index="4" unique_id=1808892604 instance=ExtResource("6_04ux0")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Bee2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerRtythm" index="5" unique_id=1343079336 instance=ExtResource("6_04ux0")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Bee3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerRtythm" index="6" unique_id=604210023 instance=ExtResource("6_04ux0")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Bee4" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerRtythm" index="7" unique_id=1525977947 instance=ExtResource("6_04ux0")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BoxContainerClap" type="BoxContainer" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer" index="1" unique_id=917430462]
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+theme_override_constants/separation = 30
+alignment = 1
+
+[node name="Base_Card_Clap1" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="0" unique_id=80019341 instance=ExtResource("6_k0w4a")]
+visible = false
+custom_minimum_size = Vector2(270, 214)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Clap2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="1" unique_id=878622446 instance=ExtResource("6_k0w4a")]
+visible = false
+custom_minimum_size = Vector2(270, 214)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Clap3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="2" unique_id=970034392 instance=ExtResource("6_k0w4a")]
+visible = false
+custom_minimum_size = Vector2(270, 214)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Clap4" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="3" unique_id=1600203535 instance=ExtResource("6_k0w4a")]
+visible = false
+custom_minimum_size = Vector2(270, 214)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Claps1" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="4" unique_id=152119521 instance=ExtResource("8_ftt1n")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Claps2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="5" unique_id=1337812509 instance=ExtResource("8_ftt1n")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Claps3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="6" unique_id=629268352 instance=ExtResource("8_ftt1n")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Base_Card_Claps4" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="7" unique_id=1264702342 instance=ExtResource("8_ftt1n")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VoicePlayer" type="AudioStreamPlayer" parent="." index="5" unique_id=1182358099]
+stream = ExtResource("4_hqg1x")

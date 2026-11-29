@@ -1,6 +1,7 @@
 extends Node2D
 
 @onready var anim: AnimationPlayer = $Walk
+
 var breath_tween: Tween
 var base_y: float
 
@@ -50,3 +51,4 @@ func play_fail_times(count: int):
 		anim.play("fail")
 		await anim.animation_finished
 		
+	

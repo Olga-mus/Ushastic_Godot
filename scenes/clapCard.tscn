@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://jsaabbw7gyke"]
+
+[ext_resource type="PackedScene" uid="uid://bxek5gc1egg73" path="res://scenes/lessons/base_card_container.tscn" id="1_oh27u"]
+[ext_resource type="Texture2D" uid="uid://citdjso773hyl" path="res://assets/clap/clap.png" id="2_j3smj"]
+
+[node name="Base_Card_Container" unique_id=93412644 instance=ExtResource("1_oh27u")]
+
+[node name="MarginContainer" type="MarginContainer" parent="." index="0" unique_id=818396340]
+layout_mode = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 20
+
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer" index="0" unique_id=1895081490]
+layout_mode = 2
+alignment = 1
+
+[node name="Clap1" type="TextureRect" parent="MarginContainer/HBoxContainer" index="0" unique_id=629547696]
+custom_minimum_size = Vector2(70, 60)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = ExtResource("2_j3smj")
+expand_mode = 1

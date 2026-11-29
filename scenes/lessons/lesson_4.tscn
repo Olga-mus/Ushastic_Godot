@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://corogbeali54p"]
+
+[ext_resource type="PackedScene" uid="uid://ur4hggi5nsam" path="res://scenes/lessons/base_lesson_1.tscn" id="1_vbh0q"]
+[ext_resource type="Script" uid="uid://dj6jbp4k64ys7" path="res://scripts/lessons/persons_container_4.gd" id="2_v7crj"]
+
+[node name="Lesson" unique_id=1921475603 instance=ExtResource("1_vbh0q")]
+
+[node name="PersonsContainer" parent="MarginContainer/VBoxContainer" parent_id_path=PackedInt32Array(815305948) index="1" unique_id=1618720116]
+script = ExtResource("2_v7crj")
