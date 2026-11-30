@@ -129,18 +129,22 @@ size_flags_horizontal = 3
 [node name="Base_Card_Claps1" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="4" unique_id=152119521 instance=ExtResource("8_ftt1n")]
 layout_mode = 2
 size_flags_horizontal = 3
+script = null
 
 [node name="Base_Card_Claps2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="5" unique_id=1337812509 instance=ExtResource("8_ftt1n")]
 layout_mode = 2
 size_flags_horizontal = 3
+script = null
 
 [node name="Base_Card_Claps3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="6" unique_id=629268352 instance=ExtResource("8_ftt1n")]
 layout_mode = 2
 size_flags_horizontal = 3
+script = null
 
 [node name="Base_Card_Claps4" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="7" unique_id=1264702342 instance=ExtResource("8_ftt1n")]
 layout_mode = 2
 size_flags_horizontal = 3
+script = null
 
 [node name="VoicePlayer" type="AudioStreamPlayer" parent="." index="5" unique_id=1182358099]
 stream = ExtResource("4_hqg1x")

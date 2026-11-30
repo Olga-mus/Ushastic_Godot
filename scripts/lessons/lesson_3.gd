@@ -98,10 +98,11 @@ func play_song_and_da(with_claps: bool = false):
 			# ⭐ ЗАГОРАЕТСЯ ХЛОПОК (ровно в свой черед, по одному)
 			clap_card.modulate = Color(1, 1, 1, 1)
 			clap_card.pivot_offset = clap_card.size / 2
+			clap_card.play_clap_da()
 			
-			var tween_clap = create_tween()
-			tween_clap.tween_property(clap_card, "scale", Vector2(1.2, 1.2), 0.1)
-			tween_clap.tween_property(clap_card, "scale", Vector2(1.0, 1.0), 0.1)
+			#var tween_clap = create_tween()
+			#tween_clap.tween_property(clap_card, "scale", Vector2(1.2, 1.2), 0.1)
+			#tween_clap.tween_property(clap_card, "scale", Vector2(1.0, 1.0), 0.1)
 			
 			# Играем звук хлопка ОДНОВРЕМЕННО с голосом "Да"
 			rhythm_player.play()

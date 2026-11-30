@@ -2,8 +2,99 @@
 
 [ext_resource type="PackedScene" uid="uid://bxek5gc1egg73" path="res://scenes/lessons/base_card_container.tscn" id="1_oh27u"]
 [ext_resource type="Texture2D" uid="uid://citdjso773hyl" path="res://assets/clap/clap.png" id="2_j3smj"]
+[ext_resource type="Script" uid="uid://crlx78dpbnua" path="res://scripts/clap_card.gd" id="2_r78fx"]
+
+[sub_resource type="Animation" id="Animation_j3smj"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("MarginContainer/HBoxContainer/ClapGroup/Clap1:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(-15, 5)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("MarginContainer/HBoxContainer/ClapGroup/Clap2:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(4, 5)]
+}
+
+[sub_resource type="Animation" id="Animation_r78fx"]
+resource_name = "clap_da"
+length = 1.98
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("MarginContainer/HBoxContainer/ClapGroup/Clap1:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.16, 1.77),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector2(0, 0), Vector2(-15, 0), Vector2(-15, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("MarginContainer/HBoxContainer/ClapGroup/Clap2:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1.2, 1.79),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector2(4, 5), Vector2(15, 5), Vector2(15, 5)]
+}
+
+[sub_resource type="Animation" id="Animation_oc5m5"]
+resource_name = "clap_taka"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("MarginContainer/HBoxContainer/ClapGroup/Clap1:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.8),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(0, 0), Vector2(-15, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("MarginContainer/HBoxContainer/ClapGroup/Clap2:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.8),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(4, 5), Vector2(15, 5)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_odtu3"]
+_data = {
+&"RESET": SubResource("Animation_j3smj"),
+&"clap_da": SubResource("Animation_r78fx"),
+&"clap_taka": SubResource("Animation_oc5m5")
+}
 
 [node name="Base_Card_Container" unique_id=93412644 instance=ExtResource("1_oh27u")]
+script = ExtResource("2_r78fx")
 
 [node name="MarginContainer" type="MarginContainer" parent="." index="0" unique_id=818396340]
 layout_mode = 2
@@ -16,10 +107,35 @@ theme_override_constants/margin_bottom = 20
 layout_mode = 2
 alignment = 1
 
-[node name="Clap1" type="TextureRect" parent="MarginContainer/HBoxContainer" index="0" unique_id=629547696]
+[node name="ClapGroup" type="Control" parent="MarginContainer/HBoxContainer" index="0" unique_id=617280713]
 custom_minimum_size = Vector2(70, 60)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
+
+[node name="Clap1" type="TextureRect" parent="MarginContainer/HBoxContainer/ClapGroup" index="0" unique_id=629547696]
+custom_minimum_size = Vector2(70, 60)
+layout_mode = 0
+offset_left = -15.0
+offset_top = 5.0
+offset_right = 55.0
+offset_bottom = 65.0
+size_flags_horizontal = 4
+size_flags_vertical = 4
 texture = ExtResource("2_j3smj")
 expand_mode = 1
+
+[node name="Clap2" type="TextureRect" parent="MarginContainer/HBoxContainer/ClapGroup" index="1" unique_id=1307957370]
+custom_minimum_size = Vector2(70, 60)
+layout_mode = 0
+offset_left = 4.0
+offset_top = 5.0
+offset_right = 74.0
+offset_bottom = 65.0
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = ExtResource("2_j3smj")
+expand_mode = 1
+
+[node name="ClapPlayer" type="AnimationPlayer" parent="." index="1" unique_id=1563499574]
+libraries/ = SubResource("AnimationLibrary_odtu3")

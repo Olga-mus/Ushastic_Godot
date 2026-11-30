@@ -8,9 +8,29 @@
 [node name="HBoxContainer" parent="MarginContainer" parent_id_path=PackedInt32Array(818396340) index="0" unique_id=1895081490]
 theme_override_constants/separation = 44
 
-[node name="Clap2" type="TextureRect" parent="MarginContainer/HBoxContainer" index="1" unique_id=1657702129]
+[node name="ClapGroup2" type="Control" parent="MarginContainer/HBoxContainer" index="1" unique_id=646190112]
 custom_minimum_size = Vector2(70, 60)
 layout_mode = 2
+
+[node name="Clap1" type="TextureRect" parent="MarginContainer/HBoxContainer/ClapGroup2" index="0" unique_id=1538800848]
+custom_minimum_size = Vector2(70, 60)
+layout_mode = 0
+offset_left = -15.0
+offset_top = 5.0
+offset_right = 55.0
+offset_bottom = 65.0
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = ExtResource("2_velu8")
+expand_mode = 1
+
+[node name="Clap2" type="TextureRect" parent="MarginContainer/HBoxContainer/ClapGroup2" index="1" unique_id=1800626232]
+custom_minimum_size = Vector2(70, 60)
+layout_mode = 0
+offset_left = 4.0
+offset_top = 5.0
+offset_right = 74.0
+offset_bottom = 65.0
 size_flags_horizontal = 4
 size_flags_vertical = 4
 texture = ExtResource("2_velu8")
