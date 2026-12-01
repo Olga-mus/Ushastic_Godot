@@ -37,6 +37,9 @@ func _on_start_button_pressed():
 	await _stage_4_bees()
 	await _stage_5_show_claps_2()
 	await _stage_6_bees_and_claps()
+	
+	# Этап Задание
+	await _stage_7_task()
 # ============================================================
 # ⭐ ЭТАПЫ УРОКА
 # ============================================================
@@ -77,12 +80,38 @@ func _stage_5_show_claps_2():
 func _stage_6_bees_and_claps():
 	# Звук "taka", начинаем с 4-й карточки, с хлопками
 	await play_sequence("taka.mp3", 4, true)
+	
+func _stage_7_task():
+	# 1. Меняем текст кнопки и показываем её
+	start_button.text = "Задание"
+	start_button.show()
+	
+	# 2. Плавно двигаем кнопку влево (под Ушастика)
+	var tween = create_tween()
+	# ⚠️ Если кнопка не двигается, попробуйте заменить "position:x" на "global_position:x"
+	tween.tween_property(start_button, "position:x", 100, 0.5)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	
+	await tween.finished
+	
+	# ⭐ 3. САМОЕ ВАЖНОЕ: Отвязываем кнопку от перезапуска урока!
+	if start_button.pressed.is_connected(_on_start_button_pressed):
+		start_button.pressed.disconnect(_on_start_button_pressed)
+	
+	# 4. Теперь ждем нажатия. Это нажатие просто продолжит код, а не запустит урок заново.
+	await start_button.pressed
+	start_button.hide() # Прячем кнопку
+	
+	# 5. Ушастик говорит задание
+	await play_ushastik_voice("taskRu.mp3")
+	
+	# ⭐ Здесь дальше начнется основная игра (викторина). 
+	# Вы можете добавить вызов следующего этапа, например:
+	# await _stage_8_gameplay()
 
 # ============================================================
 # ⭐ УНИВЕРСАЛЬНЫЕ ФУНКЦИИ (ГОТОВЫ К ПЧЕЛКАМ)
 # ============================================================
-
-# Играет музыку, голос и анимирует карточки
 # Играет музыку, голос и анимирует карточки
 func play_sequence(sound_name: String, start_idx: int, with_claps: bool = false):
 	voice_player.stream = load("res://assets/sounds/lesson3/" + sound_name) 
