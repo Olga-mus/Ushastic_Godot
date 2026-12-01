@@ -39,7 +39,7 @@ script = ExtResource("3_pbavo")
 script = ExtResource("4_8srgr")
 
 [node name="CardsContainer" type="PanelContainer" parent="MarginContainer/VBoxContainer/PersonsContainer" index="1" unique_id=1450692201]
-custom_minimum_size = Vector2(1000, 0)
+custom_minimum_size = Vector2(1296, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_8srgr")
 
@@ -81,22 +81,18 @@ layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="Base_Card_Bee1" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerRhythm" index="4" unique_id=1808892604 instance=ExtResource("6_04ux0")]
-visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="Base_Card_Bee2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerRhythm" index="5" unique_id=1343079336 instance=ExtResource("6_04ux0")]
-visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="Base_Card_Bee3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerRhythm" index="6" unique_id=604210023 instance=ExtResource("6_04ux0")]
-visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="Base_Card_Bee4" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerRhythm" index="7" unique_id=1525977947 instance=ExtResource("6_04ux0")]
-visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 
@@ -129,22 +125,18 @@ size_flags_horizontal = 3
 [node name="Base_Card_Claps1" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="4" unique_id=152119521 instance=ExtResource("8_ftt1n")]
 layout_mode = 2
 size_flags_horizontal = 3
-script = null
 
 [node name="Base_Card_Claps2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="5" unique_id=1337812509 instance=ExtResource("8_ftt1n")]
 layout_mode = 2
 size_flags_horizontal = 3
-script = null
 
 [node name="Base_Card_Claps3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="6" unique_id=629268352 instance=ExtResource("8_ftt1n")]
 layout_mode = 2
 size_flags_horizontal = 3
-script = null
 
 [node name="Base_Card_Claps4" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap" index="7" unique_id=1264702342 instance=ExtResource("8_ftt1n")]
 layout_mode = 2
 size_flags_horizontal = 3
-script = null
 
 [node name="VoicePlayer" type="AudioStreamPlayer" parent="." index="5" unique_id=1182358099]
 stream = ExtResource("4_hqg1x")

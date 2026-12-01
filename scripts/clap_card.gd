@@ -1,4 +1,4 @@
-extends Control
+extends PanelContainer
 @onready var clap_player: AnimationPlayer = $ClapPlayer
 
 func play_clap_da():

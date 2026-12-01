@@ -12,11 +12,8 @@ extends Control
 @onready var song_player: AudioStreamPlayer = $SongPlayer
 
 func _ready() -> void:
-	# Подключаем сигналы кнопок к функциям
 	start_button.pressed.connect(_on_start_button_pressed)
-	# ⭐ СКРЫВАЕМ ТАБЛО С КАРТОЧКАМИ ПРИ СТАРТЕ
 	cards_container.hide()
-
 	setup_cards()
 
 func _on_start_button_pressed():
@@ -25,27 +22,133 @@ func _on_start_button_pressed():
 	ushastic_container.ushastic_move_left()
 	cards_container.show()
 	await play_ushastik_voice("longSoundsRu.mp3")
-
 	
-	# 1. ЗАРАНЕЕ загружаем ВСЕ файлы в память
+	# Предзагрузка звуков
 	song_player.stream = load("res://assets/sounds/lesson3/songPiano.mp3")
-	voice_player.stream = load("res://assets/sounds/lesson3/da.mp3")
-	rhythm_player.stream = load("res://assets/sounds/lesson3/clapDa.mp3")
 	
-	# ==========================================
-	# ЭТАП 1: Только ежики (с хлопками = false)
-	# ==========================================
-	await play_song_and_da(false)
+	# Запускаем этапы (каждый этап — отдельная функция для чистоты)
+	await _stage_1_hedgehogs()
+	await _stage_2_show_claps()
+	await _stage_3_hedgehogs_and_claps()
 	
-	# ==========================================
-	# ЭТАП 2: Появление карточек с хлопками
-	# ==========================================
-	clap_box.show() 
-	for i in range(4): 
-		var card = clap_box.get_child(i)
-		card.show()
+	# ⭐ Позже здесь просто добавите: await _stage_4_bees()
+# ⭐ ДОБАВЛЯЕМ ПЧЕЛОК
+	await play_ushastik_voice("shortSoundsRu.mp3")
+	await _stage_4_bees()
+	await _stage_5_show_claps_2()
+	await _stage_6_bees_and_claps()
+# ============================================================
+# ⭐ ЭТАПЫ УРОКА
+# ============================================================
+
+func _stage_1_hedgehogs():
+	# Звук "da", начинаем с 0-й карточки, без хлопков
+	await play_sequence("da.mp3", 0, false)
+
+func _stage_2_show_claps():
+	# Показываем первые 4 хлопка (индекс 0)
+	await reveal_cards(clap_box, 0)
+	await play_ushastik_voice("clapTogetherRu.mp3")
+
+func _stage_3_hedgehogs_and_claps():
+	# Звук "da", начинаем с 0-й карточки, с хлопками
+	await play_sequence("da.mp3", 0, true)
+	# 1. Прячем ежиков
+	for i in range(4):
+		rhythm_box.get_child(i).hide()
 		
-		# ⭐ ДЕЛАЕМ ХЛОПКИ ТЕМНЫМИ ПРИ ПОЯВЛЕНИИ
+	# 2. Прячем первые хлопки
+	for card in clap_box.get_children():
+		card.hide()
+		
+	# 3. Показываем пчелок (они лежат под индексами 4, 5, 6, 7)
+	await reveal_cards(rhythm_box, 4)
+
+func _stage_4_bees():
+	
+	# 4. Играем последовательность с пчелками (звук taka.mp3, смещение 4)
+	await play_sequence("taka.mp3", 4, false)
+
+func _stage_5_show_claps_2():
+	# Показываем вторые 4 хлопка (индекс 4)
+	await reveal_cards(clap_box, 4)
+	await play_ushastik_voice("clapTogetherRu.mp3") # Или другой звук для пчелок
+
+func _stage_6_bees_and_claps():
+	# Звук "taka", начинаем с 4-й карточки, с хлопками
+	await play_sequence("taka.mp3", 4, true)
+
+# ============================================================
+# ⭐ УНИВЕРСАЛЬНЫЕ ФУНКЦИИ (ГОТОВЫ К ПЧЕЛКАМ)
+# ============================================================
+
+# Играет музыку, голос и анимирует карточки
+# Играет музыку, голос и анимирует карточки
+func play_sequence(sound_name: String, start_idx: int, with_claps: bool = false):
+	voice_player.stream = load("res://assets/sounds/lesson3/" + sound_name) 
+	song_player.play()
+	
+	# ⭐ УЗНАЕМ ДЛИТЕЛЬНОСТЬ ЗВУКА (в секундах)
+	var sound_length = voice_player.stream.get_length()
+	
+	for i in range(4):
+		# Берем карточку со смещением (0 для ежиков, 4 для пчелок)
+		var rhythm_card = rhythm_box.get_child(start_idx + i)
+		rhythm_card.modulate = Color(1, 1, 1, 1) 
+		
+		# ========================================================
+		# 1. АНИМАЦИЯ ХЛОПКОВ (если они включены)
+		# ========================================================
+		if with_claps:
+			var clap_card = clap_box.get_child(start_idx + i)
+			clap_card.modulate = Color(1, 1, 1, 1)
+			
+			if sound_name == "da.mp3":
+				clap_card.play_clap_da()
+				rhythm_player.stream = load("res://assets/sounds/lesson3/clapDa.mp3")
+			else: 
+				clap_card.play_clap_taka()
+				rhythm_player.stream = load("res://assets/sounds/lesson3/clapTaka.mp3")
+				
+			rhythm_player.play()
+		
+	# 2. АНИМАЦИЯ САМОЙ КАРТОЧКИ (Ежик или Пчелка)
+		# ========================================================
+		if sound_name == "taka.mp3" and rhythm_card.has_method("animate_bees"):
+			# Для пчелок
+			rhythm_card.animate_bees(sound_length)
+			
+		elif sound_name == "da.mp3" and rhythm_card.has_method("animate_hedgehog"):
+			# Для ежиков
+			rhythm_card.animate_hedgehog(sound_length)
+			
+		else:
+			# Запасной вариант (пружинка), если вдруг анимация не найдена
+			pop_card(rhythm_card)
+		
+		# ========================================================
+		# 3. ВОСПРОИЗВЕДЕНИЕ ЗВУКА
+		# ========================================================
+		voice_player.play()
+		
+		# Ждем, пока звук (da или taka) полностью не закончится
+		await voice_player.finished
+		
+	song_player.stop()
+
+# Универсальная анимация "Пружинки" для любой карточки
+func pop_card(card: Control):
+	card.pivot_offset = card.size / 2
+	var tween = create_tween()
+	tween.tween_property(card, "scale", Vector2(1.2, 1.2), 0.1)
+	tween.tween_property(card, "scale", Vector2(1.0, 1.0), 0.1)
+
+# Универсальное появление карточек по очереди
+func reveal_cards(box: BoxContainer, start_idx: int):
+	box.show()
+	for i in range(4):
+		var card = box.get_child(start_idx + i)
+		card.show()
 		card.modulate = Color(0.5, 0.5, 0.5, 1.0) 
 		
 		card.scale = Vector2(0, 0)
@@ -55,19 +158,7 @@ func _on_start_button_pressed():
 		tween.tween_property(card, "scale", Vector2(1.2, 1.2), 0.15).set_trans(Tween.TRANS_SINE)
 		tween.tween_property(card, "scale", Vector2(1.0, 1.0), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			
-		# Задержка, чтобы карточки появлялись по очереди
 		await get_tree().create_timer(0.15).timeout
-	
-	# Ушастик говорит: "Похлопаем вместе!"
-	await play_ushastik_voice("clapTogetherRu.mp3")
-	
-	# ==========================================
-	# ЭТАП 3: Ежики + Хлопки вместе (с хлопками = true)
-	# ==========================================
-	await play_song_and_da(true)
-	
-	# На этом урок завершен, музыка остановлена внутри функции play_song_and_da
-
 
 # Воспроизводит голос Ушастика и ждет окончания
 func play_ushastik_voice(file_name: String):
@@ -75,69 +166,19 @@ func play_ushastik_voice(file_name: String):
 	voice_player.play()
 	await voice_player.finished
 
-# ⭐ ФУНКЦИЯ: Играет музыку, голос "да" и анимирует карточки (по одной)
-func play_song_and_da(with_claps: bool = false):
-	# Перезагружаем файл, так как плеер мог сохранить другой звук
-	voice_player.stream = load("res://assets/sounds/lesson3/da.mp3") 
-	
-	# Запускаем фоновую музыку
-	song_player.play()
-	
-	for i in range(4):
-		var hedgehog_card = rhythm_box.get_child(i)
-		
-		# 1. Подсвечиваем и анимируем Ежика
-		hedgehog_card.modulate = Color(1, 1, 1, 1) 
-		hedgehog_card.pivot_offset = hedgehog_card.size / 2
-		
-		var tween = create_tween()
-		tween.tween_property(hedgehog_card, "scale", Vector2(1.2, 1.2), 0.1)
-		tween.tween_property(hedgehog_card, "scale", Vector2(1.0, 1.0), 0.1)
-		
-		# 2. Если включен режим хлопков — подсвечиваем Хлопок и играем звук
-		if with_claps:
-			var clap_card = clap_box.get_child(i)
-			
-			# ⭐ ЗАГОРАЕТСЯ ХЛОПОК (ровно в свой черед, по одному)
-			clap_card.modulate = Color(1, 1, 1, 1)
-			clap_card.pivot_offset = clap_card.size / 2
-			clap_card.play_clap_da()
-			
-			#var tween_clap = create_tween()
-			#tween_clap.tween_property(clap_card, "scale", Vector2(1.2, 1.2), 0.1)
-			#tween_clap.tween_property(clap_card, "scale", Vector2(1.0, 1.0), 0.1)
-			
-			# Играем звук хлопка ОДНОВРЕМЕННО с голосом "Да"
-			rhythm_player.play()
-			
-		# 3. Играем голос "Да"
-		voice_player.play()
-		
-		# Ждем, пока "Да" не закончится, чтобы зажечь СЛЕДУЮЩУЮ карточку
-		await voice_player.finished
-		
-	# Останавливаем музыку, когда все 4 такта прошли
-	song_player.stop()
-
 # Настройка карточек при старте игры
 func setup_cards():
-	# 1. Настраиваем карточки Ритма (Ежики и Пчелки)
 	for i in range(rhythm_box.get_child_count()):
 		var card = rhythm_box.get_child(i)
-		
-		# Показываем только первых 4 (Ежики) и делаем их бледными
-		if i < 4:
+		if i < 4: # Показываем только ежиков
 			card.show()
 			card.modulate = Color(0.5, 0.5, 0.5, 1.0) 
-		# Остальных (Пчелок) прячем
-		else:
+		else: # Пчелок (и любых других) прячем
 			card.hide()
 			
-	# 2. Прячем все карточки Хлопков (Clap) при старте
 	for card in clap_box.get_children():
 		card.hide()
 
-# ⭐ ТЕСТ: Нажми E, чтобы Ушастик прыгнул
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
 		ushastic.jump_ushastic()

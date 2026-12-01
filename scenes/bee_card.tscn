@@ -2,9 +2,11 @@
 
 [ext_resource type="PackedScene" uid="uid://bxek5gc1egg73" path="res://scenes/lessons/base_card_container.tscn" id="1_2i5sc"]
 [ext_resource type="Texture2D" uid="uid://wdlq7uasbnq1" path="res://assets/bee/bee.png" id="2_bx5a6"]
+[ext_resource type="Script" uid="uid://dclc6gaev6dw8" path="res://scripts/bee_card.gd" id="2_hw1kr"]
 [ext_resource type="Texture2D" uid="uid://be5tsf3t5r7mm" path="res://assets/bee/bee_rtythm.png" id="3_hw1kr"]
 
 [node name="Base_Card_Container" unique_id=93412644 instance=ExtResource("1_2i5sc")]
+script = ExtResource("2_hw1kr")
 
 [node name="MarginContainer" type="MarginContainer" parent="." index="0" unique_id=677523930]
 layout_mode = 2

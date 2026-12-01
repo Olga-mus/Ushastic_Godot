@@ -2,9 +2,11 @@
 
 [ext_resource type="PackedScene" uid="uid://bxek5gc1egg73" path="res://scenes/lessons/base_card_container.tscn" id="1_gmgrd"]
 [ext_resource type="Texture2D" uid="uid://41f4mqd5j50d" path="res://assets/hedgehog/hedgehog.png" id="2_1mkds"]
+[ext_resource type="Script" uid="uid://dwu038knilj8m" path="res://scripts/hedgehog_card.gd" id="2_3m206"]
 [ext_resource type="Texture2D" uid="uid://dlltv2nvkrdw0" path="res://assets/hedgehog/hedgehog_rhythm.png" id="3_3m206"]
 
 [node name="Base_Card_Container" unique_id=93412644 instance=ExtResource("1_gmgrd")]
+script = ExtResource("2_3m206")
 
 [node name="MarginContainer" type="MarginContainer" parent="." index="0" unique_id=619610145]
 layout_mode = 2

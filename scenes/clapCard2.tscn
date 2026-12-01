@@ -9,10 +9,12 @@
 theme_override_constants/separation = 44
 
 [node name="ClapGroup2" type="Control" parent="MarginContainer/HBoxContainer" index="1" unique_id=646190112]
+visible = false
 custom_minimum_size = Vector2(70, 60)
 layout_mode = 2
 
 [node name="Clap1" type="TextureRect" parent="MarginContainer/HBoxContainer/ClapGroup2" index="0" unique_id=1538800848]
+visible = false
 custom_minimum_size = Vector2(70, 60)
 layout_mode = 0
 offset_left = -15.0
@@ -25,6 +27,7 @@ texture = ExtResource("2_velu8")
 expand_mode = 1
 
 [node name="Clap2" type="TextureRect" parent="MarginContainer/HBoxContainer/ClapGroup2" index="1" unique_id=1800626232]
+visible = false
 custom_minimum_size = Vector2(70, 60)
 layout_mode = 0
 offset_left = 4.0
