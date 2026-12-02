@@ -1,6 +1,6 @@
 extends Control
 # Урок 3
-
+@onready var check_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BottomInventoryContainer/CheckButton
 @onready var start_button: Button = $MarginContainer/CustomButtom
 @onready var voice_player: AudioStreamPlayer = $VoicePlayer
 @onready var ushastic_container: Control = $MarginContainer/VBoxContainer/PersonsContainer/UshasticContainer
@@ -21,6 +21,10 @@ func _ready() -> void:
 	top_slots_container.hide()
 	bottom_inventory_container.hide()
 	setup_cards()
+	
+	# ⭐ Подключаем сигнал от каждого слота
+	for slot in top_slots_container.get_children():
+		slot.slot_updated.connect(_on_slot_updated)
 
 func _on_start_button_pressed():
 	start_button.hide() 
@@ -116,6 +120,9 @@ func _stage_7_task():
 	# 2. Показываем наши новые контейнеры для игры
 	top_slots_container.show()
 	bottom_inventory_container.show()
+	# ⭐ БЛОКИРУЕМ карточки и кнопку перед репликой
+	set_inventory_locked(true)
+	check_button.disabled = true 
 	# 5. Ушастик говорит задание (и мы ЖДЕМ, пока он договорит)
 	await play_ushastik_voice("taskRu.mp3")
 	
@@ -130,6 +137,10 @@ func _stage_8_drag_game():
 	
 	# 3. Ушастик загадывает ритм (и мы ЖДЕМ, пока он закончит)
 	await play_random_task_sequence()
+	
+	# ⭐ РАЗБЛОКИРУЕМ карточки (но кнопка "Проверить" еще выключена)
+	set_inventory_locked(false)
+	print("Карточки разблокированы! Ждем, пока ребенок заполнит слоты.")
 # ============================================================
 # ⭐ УНИВЕРСАЛЬНЫЕ ФУНКЦИИ (ГОТОВЫ К ПЧЕЛКАМ)
 # ============================================================
@@ -294,3 +305,24 @@ func _on_check_button_pressed():
 	else:
 		print("НЕВЕРНО!")
 		# await play_ushastik_voice("failRu.mp3")
+		
+		
+# ⭐ Функция для блокировки/разблокировки инвентаря
+func set_inventory_locked(is_locked: bool):
+	for box_name in ["HedgehogsBox", "BeesBox"]:
+		var box = bottom_inventory_container.get_node(box_name)
+		if box:
+			for card in box.get_children():
+				card.can_drag = not is_locked
+				# Визуально затемняем, пока нельзя брать
+				card.modulate = Color(0.5, 0.5, 0.5, 1.0) if is_locked else Color(1, 1, 1, 1)
+
+# ⭐ Проверка: все ли слоты заполнены?
+func _on_slot_updated():
+	var filled_slots = 0
+	for slot in top_slots_container.get_children():
+		if slot.current_card != null:
+			filled_slots += 1
+			
+	# Включаем кнопку "Проверить" только если заполнены все 4 слота
+	check_button.disabled = (filled_slots < 4)

@@ -1,8 +1,8 @@
 extends Panel
 
-var current_card = null
+signal slot_updated # ⭐ НОВЫЙ СИГНАЛ: "Состояние слота изменилось"
 
-# ⭐ Звуки (уже должны быть у вас)
+var current_card = null
 var sound_da = preload("res://assets/sounds/lesson3/da.mp3")
 var sound_taka = preload("res://assets/sounds/lesson3/taka.mp3")
 var sfx_player: AudioStreamPlayer
@@ -11,11 +11,9 @@ func _ready() -> void:
 	sfx_player = AudioStreamPlayer.new()
 	add_child(sfx_player)
 
-# 1. МОЖНО ЛИ БРОСИТЬ?
 func _can_drop_data(_at_position, data) -> bool:
 	return typeof(data) == TYPE_DICTIONARY and data.has("type")
 
-# 2. ЧТО ДЕЛАТЬ, КОГДА БРОСИЛИ?
 func _drop_data(_at_position, data):
 	if current_card:
 		current_card.queue_free()
@@ -34,34 +32,26 @@ func _drop_data(_at_position, data):
 	
 	if data["type"] == "hedgehog":
 		sfx_player.stream = sound_da
-		sfx_player.play()
 	elif data["type"] == "bee":
 		sfx_player.stream = sound_taka
+		
+	if sfx_player.stream:
 		sfx_player.play()
+		
+	emit_signal("slot_updated") # ⭐ Сообщаем, что положили карточку
 
-# ⭐ 3. НОВОЕ: УДАЛЕНИЕ КАРТОЧКИ ПО КЛИКУ
 func _gui_input(event):
-	# Если ребенок кликнул (тапнул) по слоту...
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		# ...и в слоте есть карточка...
 		if current_card != null:
 			_remove_card()
 
 func _remove_card():
-	# Сохраняем ссылку и сразу обнуляем, чтобы можно было кинуть новую
 	var card_to_remove = current_card
 	current_card = null
 	
-	# ⭐ Красивая анимация исчезновения (уменьшается в ноль)
 	var tween = create_tween()
 	tween.tween_property(card_to_remove, "scale", Vector2.ZERO, 0.15)\
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	
-	# Удаляем карточку из памяти после анимации
 	tween.tween_callback(card_to_remove.queue_free)
 	
-	# ⭐ Звук "отмены" (можно взять любой короткий клик, у нас он же - da.mp3)
-	#sfx_player.stream = sound_da
-	#sfx_player.play()
-	
-	print("Карточка убрана из слота")
+	emit_signal("slot_updated") # ⭐ Сообщаем, что карточку убрали

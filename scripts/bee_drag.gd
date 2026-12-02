@@ -1,8 +1,9 @@
 extends PanelContainer
 
 @export var card_type: String = "bee"
+var can_drag: bool = false
 
-func _get_drag_data(at_position):
+func _get_drag_data(_at_position):
 	# 1. Создаем "призрак" для визуала
 	var preview = duplicate()
 	preview.modulate.a = 0.5
