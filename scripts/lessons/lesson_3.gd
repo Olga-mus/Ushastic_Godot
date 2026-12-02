@@ -12,7 +12,8 @@ extends Control
 @onready var song_player: AudioStreamPlayer = $SongPlayer
 @onready var top_slots_container: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/TopSlotsContainer
 @onready var bottom_inventory_container: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BottomInventoryContainer
-
+# ⭐ Массив для хранения правильного ответа (например, ["da", "taka", "da", "da"])
+var current_task_sequence: Array[String] = [] 
 
 func _ready() -> void:
 	start_button.pressed.connect(_on_start_button_pressed)
@@ -23,25 +24,25 @@ func _ready() -> void:
 
 func _on_start_button_pressed():
 	start_button.hide() 
-	await play_ushastik_voice("greetingRhythmRu.mp3")
+	#await play_ushastik_voice("greetingRhythmRu.mp3")
 	ushastic_container.ushastic_move_left()
 	cards_container.show()
-	await play_ushastik_voice("longSoundsRu.mp3")
+	#await play_ushastik_voice("longSoundsRu.mp3")
 	
 	# Предзагрузка звуков
 	song_player.stream = load("res://assets/sounds/lesson3/songPiano.mp3")
 	
 	# Запускаем этапы (каждый этап — отдельная функция для чистоты)
-	await _stage_1_hedgehogs()
-	await _stage_2_show_claps()
-	await _stage_3_hedgehogs_and_claps()
+	#await _stage_1_hedgehogs()
+	#await _stage_2_show_claps()
+	#await _stage_3_hedgehogs_and_claps()
 	
 	# ⭐ Позже здесь просто добавите: await _stage_4_bees()
 # ⭐ ДОБАВЛЯЕМ ПЧЕЛОК
-	await play_ushastik_voice("shortSoundsRu.mp3")
-	await _stage_4_bees()
-	await _stage_5_show_claps_2()
-	await _stage_6_bees_and_claps()
+	#await play_ushastik_voice("shortSoundsRu.mp3")
+	#await _stage_4_bees()
+	#await _stage_5_show_claps_2()
+	#await _stage_6_bees_and_claps()
 	
 	# Этап Задание
 	await _stage_7_task()
@@ -82,7 +83,8 @@ func _stage_5_show_claps_2():
 	# Показываем вторые 4 хлопка (индекс 4)
 	await reveal_cards(clap_box, 4)
 	await play_ushastik_voice("clapTogetherRu.mp3") # Или другой звук для пчелок
-
+# (Опционально) Небольшая пауза, чтобы ребенок переварил услышанное
+	await get_tree().create_timer(0.5).timeout
 func _stage_6_bees_and_claps():
 	# Звук "taka", начинаем с 4-й карточки, с хлопками
 	await play_sequence("taka.mp3", 4, true)
@@ -92,53 +94,42 @@ func _stage_7_task():
 	start_button.text = "Задание"
 	start_button.show()
 	
-	# 2. Плавно двигаем кнопку влево (под Ушастика)
+	# 2. Плавно двигаем кнопку влево
 	var tween = create_tween()
-	# ⚠️ Если кнопка не двигается, попробуйте заменить "position:x" на "global_position:x"
 	tween.tween_property(start_button, "position:x", 100, 0.5)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	
 	await tween.finished
 	
-	# ⭐ 3. САМОЕ ВАЖНОЕ: Отвязываем кнопку от перезапуска урока!
+	# 3. Отвязываем кнопку от перезапуска урока
 	if start_button.pressed.is_connected(_on_start_button_pressed):
 		start_button.pressed.disconnect(_on_start_button_pressed)
 	
-	# 4. Теперь ждем нажатия. Это нажатие просто продолжит код, а не запустит урок заново.
+	# 4. Ждем нажатия
 	await start_button.pressed
-	start_button.hide() # Прячем кнопку
+	start_button.hide()
 	
-	# ⭐ Здесь дальше начнется основная игра (викторина). 
-	# Вы можете добавить вызов следующего этапа, например:
-	# await _stage_8_gameplay()
-	_stage_8_drag_game()
-		# 5. Ушастик говорит задание
-	await play_ushastik_voice("taskRu.mp3")
-	
-# ⭐ НОВЫЙ ЭТАП: Перетаскивание карточек
-func _stage_8_drag_game():
-	# 1. Скрываем старые контейнеры с ритмом (на всякий случай)
+	# 1. Скрываем старые контейнеры с ритмом
 	rhythm_box.hide()
 	clap_box.hide()
 	
 	# 2. Показываем наши новые контейнеры для игры
 	top_slots_container.show()
 	bottom_inventory_container.show()
+	# 5. Ушастик говорит задание (и мы ЖДЕМ, пока он договорит)
+	await play_ushastik_voice("taskRu.mp3")
 	
-	# (Очистите слоты, если в них что-то осталось с прошлых прохождений)
+	# 6. Небольшая пауза перед игрой, чтобы ребенок приготовился
+	await get_tree().create_timer(1).timeout
 	
-	# 3. Ушастик дает инструкцию
-	#await play_ushastik_voice("dragInstructionRu.mp3") # ("Перетащи карточки в пустые окошки!")
-	
-	# Ждем нажатия на кнопку "Проверить"
-	#var check_button = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BottomInventoryContainer/CheckButton
-	#await check_button.pressed
-	
-	# 4. Логика проверки (пока просто заглушка)
-	print("Проверяем ответы...")
-	# Здесь вы можете проверить, какие карточки лежат в слотах 
-	# и сравнить их с правильным ответом.
+	# 7. Только теперь запускаем игру (и ждем её)
+	await _stage_8_drag_game()
 
+# ⭐ НОВЫЙ ЭТАП: Перетаскивание карточек
+func _stage_8_drag_game():
+	
+	# 3. Ушастик загадывает ритм (и мы ЖДЕМ, пока он закончит)
+	await play_random_task_sequence()
 # ============================================================
 # ⭐ УНИВЕРСАЛЬНЫЕ ФУНКЦИИ (ГОТОВЫ К ПЧЕЛКАМ)
 # ============================================================
@@ -218,6 +209,43 @@ func reveal_cards(box: BoxContainer, start_idx: int):
 		tween.tween_property(card, "scale", Vector2(1.0, 1.0), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			
 		await get_tree().create_timer(0.15).timeout
+		
+# ⭐универсальная ФУНКЦИЯ: Ушастик загадывает 4 звука подряд
+# ⭐ ФУНКЦИЯ: Ушастик загадывает 4 звука подряд
+func play_random_task_sequence():
+	current_task_sequence.clear() 
+	
+	# 1. Предзагружаем звуки, чтобы они не тормозили при воспроизведении
+	var sound_da = load("res://assets/sounds/lesson3/da.mp3")
+	var sound_taka = load("res://assets/sounds/lesson3/taka.mp3")
+	
+	# 2. Генерируем 4 случайных звука
+	for i in range(4):
+		var random_sound = "da" if randf() < 0.5 else "taka"
+		current_task_sequence.append(random_sound)
+		
+	print("Ушастик загадал последовательность: ", current_task_sequence)
+	
+	# 3. Проигрываем последовательность
+	for i in range(4):
+		var sound_name = current_task_sequence[i]
+		print("Играет фрагмент ", i + 1, " из 4: ", sound_name) # ⭐ Проверка в консоли
+		
+		# Берем уже загруженный звук
+		if sound_name == "da":
+			voice_player.stream = sound_da
+		else:
+			voice_player.stream = sound_taka
+			
+		voice_player.play()
+		
+		# Ждем, пока звук полностью не проиграется
+		await voice_player.finished
+		
+		# ⭐ Пауза между звуками (увеличили до 0.5 сек для четкости)
+		await get_tree().create_timer(0.5).timeout
+		
+	print("Задание озвучено! Ждем ответа ребенка.")
 
 # Воспроизводит голос Ушастика и ждет окончания
 func play_ushastik_voice(file_name: String):
@@ -237,7 +265,3 @@ func setup_cards():
 			
 	for card in clap_box.get_children():
 		card.hide()
-
-func _unhandled_input(event):
-	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
-		ushastic.jump_ushastic()
