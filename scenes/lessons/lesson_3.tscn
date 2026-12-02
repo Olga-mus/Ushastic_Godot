@@ -291,3 +291,5 @@ stream = ExtResource("10_hat5s")
 
 [node name="SongPlayer" type="AudioStreamPlayer" parent="." index="7" unique_id=2104312382]
 stream = SubResource("AudioStreamMP3_hat5s")
+
+[connection signal="pressed" from="MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BottomInventoryContainer/CheckButton" to="." method="_on_check_button_pressed"]

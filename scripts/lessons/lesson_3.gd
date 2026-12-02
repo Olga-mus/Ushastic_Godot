@@ -265,3 +265,32 @@ func setup_cards():
 			
 	for card in clap_box.get_children():
 		card.hide()
+
+
+func _on_check_button_pressed():
+	var user_sequence: Array[String] = []
+	
+	# Проходимся по слотам
+	for slot in top_slots_container.get_children():
+		if slot.current_card == null:
+			print("НЕВЕРНО! Не все слоты заполнены.")
+			return
+			
+		# ⭐ ПЕРЕВОДИМ ТИП КАРТОЧКИ В ЗВУК
+		var card_type = slot.current_card.card_type
+		if card_type == "hedgehog":
+			user_sequence.append("da")
+		elif card_type == "bee":
+			user_sequence.append("taka")
+		else:
+			user_sequence.append(card_type) # На случай, если попадется что-то другое
+			
+	print("Ответ ребенка: ", user_sequence)
+	print("Правильный ответ: ", current_task_sequence)
+	
+	if user_sequence == current_task_sequence:
+		print("ВЕРНО!")
+		# await play_ushastik_voice("successRu.mp3")
+	else:
+		print("НЕВЕРНО!")
+		# await play_ushastik_voice("failRu.mp3")
