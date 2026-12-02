@@ -10,10 +10,15 @@ extends Control
 @onready var clap_box: BoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BoxContainerClap
 @onready var rhythm_player: AudioStreamPlayer = $RhythmPlayer
 @onready var song_player: AudioStreamPlayer = $SongPlayer
+@onready var top_slots_container: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/TopSlotsContainer
+@onready var bottom_inventory_container: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BottomInventoryContainer
+
 
 func _ready() -> void:
 	start_button.pressed.connect(_on_start_button_pressed)
 	cards_container.hide()
+	top_slots_container.hide()
+	bottom_inventory_container.hide()
 	setup_cards()
 
 func _on_start_button_pressed():
@@ -40,6 +45,7 @@ func _on_start_button_pressed():
 	
 	# Этап Задание
 	await _stage_7_task()
+	
 # ============================================================
 # ⭐ ЭТАПЫ УРОКА
 # ============================================================
@@ -102,12 +108,36 @@ func _stage_7_task():
 	await start_button.pressed
 	start_button.hide() # Прячем кнопку
 	
-	# 5. Ушастик говорит задание
-	await play_ushastik_voice("taskRu.mp3")
-	
 	# ⭐ Здесь дальше начнется основная игра (викторина). 
 	# Вы можете добавить вызов следующего этапа, например:
 	# await _stage_8_gameplay()
+	_stage_8_drag_game()
+		# 5. Ушастик говорит задание
+	await play_ushastik_voice("taskRu.mp3")
+	
+# ⭐ НОВЫЙ ЭТАП: Перетаскивание карточек
+func _stage_8_drag_game():
+	# 1. Скрываем старые контейнеры с ритмом (на всякий случай)
+	rhythm_box.hide()
+	clap_box.hide()
+	
+	# 2. Показываем наши новые контейнеры для игры
+	top_slots_container.show()
+	bottom_inventory_container.show()
+	
+	# (Очистите слоты, если в них что-то осталось с прошлых прохождений)
+	
+	# 3. Ушастик дает инструкцию
+	#await play_ushastik_voice("dragInstructionRu.mp3") # ("Перетащи карточки в пустые окошки!")
+	
+	# Ждем нажатия на кнопку "Проверить"
+	#var check_button = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BottomInventoryContainer/CheckButton
+	#await check_button.pressed
+	
+	# 4. Логика проверки (пока просто заглушка)
+	print("Проверяем ответы...")
+	# Здесь вы можете проверить, какие карточки лежат в слотах 
+	# и сравнить их с правильным ответом.
 
 # ============================================================
 # ⭐ УНИВЕРСАЛЬНЫЕ ФУНКЦИИ (ГОТОВЫ К ПЧЕЛКАМ)
