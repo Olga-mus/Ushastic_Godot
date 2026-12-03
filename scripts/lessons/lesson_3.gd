@@ -33,7 +33,9 @@ var current_task_sequence: Array[String] = []
 
 # ⭐ Переменные для сбора морковок
 var carrots_collected: int = 0 
-const MAX_CARROWS: int = 3     
+const MAX_CARROWS: int = 3   
+
+var lesson_stage: int = 1 # 1 - игра, 2 - свободный режим  
 
 # ⭐ КОНСТАНТЫ ЦВЕТОВ ДЛЯ МОРКОВОК
 const BODY_EMPTY_COLOR = Color(1.0, 0.6, 0.0, 0.3)   # Бледно-оранжевый
@@ -212,19 +214,23 @@ func trigger_victory():
 	victory_player.play()
 
 	await victory_player.finished
-	
 	await get_tree().create_timer(1.5).timeout
-	# 5. Ушастик говорит финальную фразу (например: "Ура! Ты прошел урок!")
+	
+	# 5. Ушастик говорит финальную фразу
 	await play_ushastik_voice_1("hoorayRu.mp3")
 	
-	# Здесь можно добавить переход на карту
-	# get_tree().change_scene_to_file("res://scenes/WorldMap.tscn")
+	# ⭐ 6. Переключаем урок в свободный режим и запускаем его
+	lesson_stage = 2
+	await free_mode()
 
 # ============================================================
 # ⭐ ПРОВЕРКА ОТВЕТА
 # ============================================================
 
 func _on_check_button_pressed():
+	# ⭐ Защита: если мы в свободном режиме, кнопка не работает
+	if lesson_stage == 2:
+		return 
 	var user_sequence: Array[String] = []
 	
 	# Собираем ответ ребенка
@@ -415,9 +421,30 @@ func set_inventory_locked(is_locked: bool):
 				card.modulate = Color(0.5, 0.5, 0.5, 1.0) if is_locked else Color(1, 1, 1, 1)
 
 func _on_slot_updated():
+	# ⭐ В свободном режиме кнопка "Проверить" не должна включаться
+	if lesson_stage == 2:
+		return 
 	var filled_slots = 0
 	for slot in top_slots_container.get_children():
 		if slot.current_card != null:
 			filled_slots += 1
 			
 	check_button.disabled = (filled_slots < 4)
+	
+# ⭐ СВОБОДНЫЙ РЕЖИМ
+func free_mode():
+	# 1. Сбрасываем карточки из слотов
+	clear_slots()
+	
+	# 2. Ушастик говорит, что теперь можно играть свободно
+	await play_ushastik_voice_1("freeRu.mp3")
+	
+	# 3. Скрываем кнопку "Проверить", но оставляем место в разметке
+	check_button.modulate.a = 0.0 # Делаем невидимой
+	check_button.disabled = true
+	check_button.mouse_filter = Control.MOUSE_FILTER_IGNORE # Чтобы не нажималась "сквозь" пальцы
+	
+	# 4. Разблокируем карточки и кнопку повтора для свободной игры
+	set_inventory_locked(false)
+	repeat_button.disabled = false
+	repeat_button.modulate = Color(1, 1, 1, 1)
