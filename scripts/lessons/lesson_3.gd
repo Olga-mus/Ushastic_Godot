@@ -71,23 +71,23 @@ func _ready() -> void:
 
 func _on_start_button_pressed():
 	start_button.hide() 
-	#await play_ushastik_voice("greetingRhythmRu.mp3")
+	await play_ushastik_voice("greetingRhythmRu.mp3")
 	ushastic_container.ushastic_move_left()
 	cards_container.show()
-	#await play_ushastik_voice("longSoundsRu.mp3")
+	await play_ushastik_voice("longSoundsRu.mp3")
 	
 	# Предзагрузка звуков
 	song_player.stream = load("res://assets/sounds/lesson3/songPiano.mp3")
 	
 	# Запускаем этапы
-	#await _stage_1_hedgehogs()
-	#await _stage_2_show_claps()
-	#await _stage_3_hedgehogs_and_claps()
+	await _stage_1_hedgehogs()
+	await _stage_2_show_claps()
+	await _stage_3_hedgehogs_and_claps()
 	
-	#await play_ushastik_voice("shortSoundsRu.mp3")
-	#await _stage_4_bees()
-	#await _stage_5_show_claps_2()
-	#await _stage_6_bees_and_claps()
+	await play_ushastik_voice("shortSoundsRu.mp3")
+	await _stage_4_bees()
+	await _stage_5_show_claps_2()
+	await _stage_6_bees_and_claps()
 	
 	# Этап Задание
 	await _stage_7_task()
@@ -386,9 +386,32 @@ func play_random_task_sequence(is_replay: bool = false):
 	print("Задание озвучено!")
 
 func _on_repeat_button_pressed():
+	# Защита: если Ушастик сейчас говорит, мы не прерываем его
 	if voice_player.playing or song_player.playing:
 		return
+		
+	# ⭐ 1. Останавливаем звуки, которые могли играть в слотах при перетаскивании
+	for slot in top_slots_container.get_children():
+		if slot.has_method("stop_sound"):
+			slot.stop_sound()
+			
+	# ⭐ 2. Блокируем карточки и кнопку "Проверить" на время повтора
+	set_inventory_locked(true)
+	check_button.disabled = true
+	repeat_button.disabled = true
+	repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0)
+	
+	# 3. Проигрываем последовательность
 	await play_random_task_sequence(true)
+	
+	# ⭐ 4. Разблокируем всё обратно, когда Ушастик закончит
+	repeat_button.disabled = false
+	repeat_button.modulate = Color(1, 1, 1, 1)
+	
+	# Если мы не в свободном режиме (урок еще идет), разблокируем карточки
+	if lesson_stage == 1:
+		set_inventory_locked(false)
+		_on_slot_updated() # Обновляем состояние кнопки "Проверить"
 
 func play_ushastik_voice(file_name: String):
 	voice_player.stream = load("res://assets/sounds/lesson3/" + file_name)
@@ -446,5 +469,5 @@ func free_mode():
 	
 	# 4. Разблокируем карточки и кнопку повтора для свободной игры
 	set_inventory_locked(false)
-	repeat_button.disabled = false
+	repeat_button.disabled = true
 	repeat_button.modulate = Color(1, 1, 1, 1)

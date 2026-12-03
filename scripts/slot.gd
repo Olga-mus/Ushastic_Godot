@@ -55,3 +55,7 @@ func _remove_card():
 	tween.tween_callback(card_to_remove.queue_free)
 	
 	emit_signal("slot_updated") # ⭐ Сообщаем, что карточку убрали
+
+func stop_sound():
+	if sfx_player.playing:
+		sfx_player.stop()
