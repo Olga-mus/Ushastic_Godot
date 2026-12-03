@@ -1,5 +1,6 @@
 extends Control
 # Урок 3
+
 @onready var repeat_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/RepeatButton
 @onready var check_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BottomInventoryContainer/CheckButton
 @onready var start_button: Button = $MarginContainer/CustomButtom
@@ -13,8 +14,32 @@ extends Control
 @onready var song_player: AudioStreamPlayer = $SongPlayer
 @onready var top_slots_container: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/TopSlotsContainer
 @onready var bottom_inventory_container: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BottomInventoryContainer
-# ⭐ Массив для хранения правильного ответа (например, ["da", "taka", "da", "da"])
+
+# ⭐ ССЫЛКИ НА МОРКОВКИ (Проверьте пути! Убедитесь, что они есть в 3 уроке)
+@onready var body_one: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot1/body
+@onready var tail_one: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot1/tail
+@onready var body_two: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot2/body
+@onready var tail_two: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot2/tail
+@onready var body_three: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot3/body
+@onready var tail_three: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot3/tail
+
+# ⭐ ССЫЛКИ НА ЭФФЕКТЫ (Проверьте, что они есть!)
+@onready var confetti_particles = $ConfettiParticles
+@onready var sfx_player = $SfxPlayer
+@onready var victory_player = $Victory
+
+# ⭐ Массив для хранения правильного ответа
 var current_task_sequence: Array[String] = [] 
+
+# ⭐ Переменные для сбора морковок
+var carrots_collected: int = 0 
+const MAX_CARROWS: int = 3     
+
+# ⭐ КОНСТАНТЫ ЦВЕТОВ ДЛЯ МОРКОВОК
+const BODY_EMPTY_COLOR = Color(1.0, 0.6, 0.0, 0.3)   # Бледно-оранжевый
+const TAIL_EMPTY_COLOR = Color(0.2, 0.8, 0.2, 0.3)   # Бледно-зеленый
+const BODY_FILLED_COLOR = Color(1.0, 0.6, 0.0, 1.0)  # Яркий оранжевый
+const TAIL_FILLED_COLOR = Color(0.2, 0.8, 0.2, 1.0)  # Яркий зеленый
 
 func _ready() -> void:
 	start_button.pressed.connect(_on_start_button_pressed)
@@ -28,8 +53,20 @@ func _ready() -> void:
 		slot.slot_updated.connect(_on_slot_updated)
 		
 	repeat_button.disabled = true
-	repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0) # Затемняем, что нельзя нажать
+	repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0) # Затемняем
 	repeat_button.pressed.connect(_on_repeat_button_pressed)
+	
+	# ⭐ Делаем морковки пустыми при старте
+	body_one.modulate = BODY_EMPTY_COLOR
+	tail_one.modulate = TAIL_EMPTY_COLOR
+	body_two.modulate = BODY_EMPTY_COLOR
+	tail_two.modulate = TAIL_EMPTY_COLOR
+	body_three.modulate = BODY_EMPTY_COLOR
+	tail_three.modulate = TAIL_EMPTY_COLOR
+	
+	# ⭐ Выключаем салют
+	confetti_particles.emitting = false
+
 func _on_start_button_pressed():
 	start_button.hide() 
 	#await play_ushastik_voice("greetingRhythmRu.mp3")
@@ -40,13 +77,11 @@ func _on_start_button_pressed():
 	# Предзагрузка звуков
 	song_player.stream = load("res://assets/sounds/lesson3/songPiano.mp3")
 	
-	# Запускаем этапы (каждый этап — отдельная функция для чистоты)
+	# Запускаем этапы
 	#await _stage_1_hedgehogs()
 	#await _stage_2_show_claps()
 	#await _stage_3_hedgehogs_and_claps()
 	
-	# ⭐ Позже здесь просто добавите: await _stage_4_bees()
-# ⭐ ДОБАВЛЯЕМ ПЧЕЛОК
 	#await play_ushastik_voice("shortSoundsRu.mp3")
 	#await _stage_4_bees()
 	#await _stage_5_show_claps_2()
@@ -60,115 +95,214 @@ func _on_start_button_pressed():
 # ============================================================
 
 func _stage_1_hedgehogs():
-	# Звук "da", начинаем с 0-й карточки, без хлопков
 	await play_sequence("da.mp3", 0, false)
 
 func _stage_2_show_claps():
-	# Показываем первые 4 хлопка (индекс 0)
 	await reveal_cards(clap_box, 0)
 	await play_ushastik_voice("clapTogetherRu.mp3")
 
 func _stage_3_hedgehogs_and_claps():
-	# Звук "da", начинаем с 0-й карточки, с хлопками
 	await play_sequence("da.mp3", 0, true)
-	# 1. Прячем ежиков
 	for i in range(4):
 		rhythm_box.get_child(i).hide()
-		
-	# 2. Прячем первые хлопки
 	for card in clap_box.get_children():
 		card.hide()
-		
-	# 3. Показываем пчелок (они лежат под индексами 4, 5, 6, 7)
 	await reveal_cards(rhythm_box, 4)
 
 func _stage_4_bees():
-	
-	# 4. Играем последовательность с пчелками (звук taka.mp3, смещение 4)
 	await play_sequence("taka.mp3", 4, false)
 
 func _stage_5_show_claps_2():
-	# Показываем вторые 4 хлопка (индекс 4)
 	await reveal_cards(clap_box, 4)
-	await play_ushastik_voice("clapTogetherRu.mp3") # Или другой звук для пчелок
-# (Опционально) Небольшая пауза, чтобы ребенок переварил услышанное
+	await play_ushastik_voice("clapTogetherRu.mp3")
 	await get_tree().create_timer(0.5).timeout
+
 func _stage_6_bees_and_claps():
-	# Звук "taka", начинаем с 4-й карточки, с хлопками
 	await play_sequence("taka.mp3", 4, true)
 	
 func _stage_7_task():
-	# 1. Меняем текст кнопки и показываем её
 	start_button.text = "Задание"
 	start_button.show()
 	
-	# 2. Плавно двигаем кнопку влево
 	var tween = create_tween()
 	tween.tween_property(start_button, "position:x", 100, 0.5)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	
 	await tween.finished
 	
-	# 3. Отвязываем кнопку от перезапуска урока
 	if start_button.pressed.is_connected(_on_start_button_pressed):
 		start_button.pressed.disconnect(_on_start_button_pressed)
 	
-	# 4. Ждем нажатия
 	await start_button.pressed
 	start_button.hide()
 	
-	# 1. Скрываем старые контейнеры с ритмом
 	rhythm_box.hide()
 	clap_box.hide()
-	
-	# 2. Показываем наши новые контейнеры для игры
 	top_slots_container.show()
 	bottom_inventory_container.show()
-	# ⭐ БЛОКИРУЕМ карточки и кнопку перед репликой
+	
 	set_inventory_locked(true)
 	check_button.disabled = true 
-	# 5. Ушастик говорит задание (и мы ЖДЕМ, пока он договорит)
-	await play_ushastik_voice("taskRu.mp3")
 	
-	# 6. Небольшая пауза перед игрой, чтобы ребенок приготовился
+	await play_ushastik_voice("taskRu.mp3")
 	await get_tree().create_timer(1).timeout
 	
-	# 7. Только теперь запускаем игру (и ждем её)
 	await _stage_8_drag_game()
 
-# ⭐ НОВЫЙ ЭТАП: Перетаскивание карточек
+# ⭐ НОВЫЙ ЭТАП: Перетаскивание карточек (Игровой раунд)
 func _stage_8_drag_game():
-	
-	# 3. Ушастик загадывает ритм (и мы ЖДЕМ, пока он закончит)
-	await play_random_task_sequence()
-	
-	# ⭐ ВКЛЮЧАЕМ КНОПКУ REPEAT
+	# Сбрасываем кнопки
 	repeat_button.disabled = false
 	repeat_button.modulate = Color(1, 1, 1, 1) 
-
+	check_button.disabled = true
 	
-	# ⭐ РАЗБЛОКИРУЕМ карточки (но кнопка "Проверить" еще выключена)
+	# Очищаем слоты от предыдущего раунда
+	clear_slots()
+	
+	# Ушастик загадывает ритм
+	await play_random_task_sequence()
+	
+	# Разблокируем карточки
 	set_inventory_locked(false)
 	print("Карточки разблокированы! Ждем, пока ребенок заполнит слоты.")
+
 # ============================================================
-# ⭐ УНИВЕРСАЛЬНЫЕ ФУНКЦИИ (ГОТОВЫ К ПЧЕЛКАМ)
+# ⭐ ЛОГИКА МОРКОВОК И ПОБЕДЫ
 # ============================================================
-# Играет музыку, голос и анимирует карточки
+
+func clear_slots():
+	for slot in top_slots_container.get_children():
+		if slot.current_card:
+			slot.current_card.queue_free()
+			slot.current_card = null
+
+func color_next_carrot():
+	if carrots_collected == 0:
+		body_one.modulate = BODY_FILLED_COLOR
+		tail_one.modulate = TAIL_FILLED_COLOR
+		animate_carrot_pop(body_one.get_parent())
+	elif carrots_collected == 1:
+		body_two.modulate = BODY_FILLED_COLOR
+		tail_two.modulate = TAIL_FILLED_COLOR
+		animate_carrot_pop(body_two.get_parent())
+	elif carrots_collected == 2:
+		body_three.modulate = BODY_FILLED_COLOR
+		tail_three.modulate = TAIL_FILLED_COLOR
+		animate_carrot_pop(body_three.get_parent())
+	
+	carrots_collected += 1
+	print("Закрашено морковок: ", carrots_collected)
+
+func animate_carrot_pop(carrot_node: Control):
+	sfx_player.play()
+	carrot_node.pivot_offset = carrot_node.size / 2
+	var tween = create_tween()
+	tween.tween_property(carrot_node, "scale", Vector2(1.2, 1.2), 0.15).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(carrot_node, "scale", Vector2(1.0, 1.0), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func trigger_victory():
+	print("УРОК ПРОЙДЕН! Праздник начался!")
+	
+	set_inventory_locked(true)
+	check_button.disabled = true
+	repeat_button.disabled = true
+	
+	confetti_particles.emitting = true
+	ushastic.jump_ushastic()
+	victory_player.play()
+	
+	await victory_player.finished
+	await get_tree().create_timer(1.5).timeout
+	
+	# Здесь можно добавить переход на карту
+	# get_tree().change_scene_to_file("res://scenes/WorldMap.tscn")
+
+# ============================================================
+# ⭐ ПРОВЕРКА ОТВЕТА
+# ============================================================
+
+func _on_check_button_pressed():
+	var user_sequence: Array[String] = []
+	
+	# Собираем ответ ребенка
+	for slot in top_slots_container.get_children():
+		if slot.current_card == null:
+			print("НЕВЕРНО! Не все слоты заполнены.")
+			return
+			
+		var card_type = slot.current_card.card_type
+		if card_type == "hedgehog":
+			user_sequence.append("da")
+		elif card_type == "bee":
+			user_sequence.append("taka")
+		else:
+			user_sequence.append(card_type)
+			
+	print("Ответ ребенка: ", user_sequence)
+	print("Правильный ответ: ", current_task_sequence)
+	
+	# ⭐ БЛОКИРУЕМ ВСЁ СРАЗУ (и карточки, и кнопки), чтобы во время речи Ушастика ничего нельзя было нажать
+	set_inventory_locked(true)
+	check_button.disabled = true
+	repeat_button.disabled = true
+	repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0) # Затемняем кнопку "Повторить"
+	
+	if user_sequence == current_task_sequence:
+		# --- ПРАВИЛЬНЫЙ ОТВЕТ ---
+		print("ВЕРНО!")
+		
+		# Награждаем морковкой
+		ushastic.jump_ushastic()
+		await play_ushastik_voice_1("successRu.mp3") 
+		color_next_carrot()
+		await get_tree().create_timer(1.0).timeout
+		
+		# Проверяем на победу
+		if carrots_collected >= MAX_CARROWS:
+			trigger_victory()
+		else:
+			# Запускаем следующий раунд
+			await get_tree().create_timer(1.0).timeout
+			await _stage_8_drag_game()
+			
+	else:
+		# --- НЕВЕРНЫЙ ОТВЕТ ---
+		print("НЕВЕРНО!")
+		
+		# Ушастик грустит (если есть анимация)
+		if ushastic.has_method("play_fail"):
+			ushastic.play_fail() 
+			
+		# Играем звук ошибки
+		await play_ushastik_voice_1("failRu.mp3") 
+		
+		# Очищаем слоты от неправильных карточек
+		clear_slots() 
+		await get_tree().create_timer(1.0).timeout
+		
+		# ⭐ УШАСТИК ПОВТОРЯЕТ ЗАДАНИЕ (всё всё ещё заблокировано!)
+		await play_random_task_sequence(true)
+		
+		# ⭐ ТОЛЬКО ТЕПЕРЬ РАЗБЛОКИРУЕМ ВСЁ ДЛЯ НОВОЙ ПОПЫТКИ
+		set_inventory_locked(false)
+		check_button.disabled = false
+		repeat_button.disabled = false
+		repeat_button.modulate = Color(1, 1, 1, 1)
+
+# ============================================================
+# ⭐ УНИВЕРСАЛЬНЫЕ ФУНКЦИИ
+# ============================================================
+
 func play_sequence(sound_name: String, start_idx: int, with_claps: bool = false):
 	voice_player.stream = load("res://assets/sounds/lesson3/" + sound_name) 
 	song_player.play()
 	
-	# ⭐ УЗНАЕМ ДЛИТЕЛЬНОСТЬ ЗВУКА (в секундах)
 	var sound_length = voice_player.stream.get_length()
 	
 	for i in range(4):
-		# Берем карточку со смещением (0 для ежиков, 4 для пчелок)
 		var rhythm_card = rhythm_box.get_child(start_idx + i)
 		rhythm_card.modulate = Color(1, 1, 1, 1) 
 		
-		# ========================================================
-		# 1. АНИМАЦИЯ ХЛОПКОВ (если они включены)
-		# ========================================================
 		if with_claps:
 			var clap_card = clap_box.get_child(start_idx + i)
 			clap_card.modulate = Color(1, 1, 1, 1)
@@ -182,38 +316,24 @@ func play_sequence(sound_name: String, start_idx: int, with_claps: bool = false)
 				
 			rhythm_player.play()
 		
-	# 2. АНИМАЦИЯ САМОЙ КАРТОЧКИ (Ежик или Пчелка)
-		# ========================================================
 		if sound_name == "taka.mp3" and rhythm_card.has_method("animate_bees"):
-			# Для пчелок
 			rhythm_card.animate_bees(sound_length)
-			
 		elif sound_name == "da.mp3" and rhythm_card.has_method("animate_hedgehog"):
-			# Для ежиков
 			rhythm_card.animate_hedgehog(sound_length)
-			
 		else:
-			# Запасной вариант (пружинка), если вдруг анимация не найдена
 			pop_card(rhythm_card)
 		
-		# ========================================================
-		# 3. ВОСПРОИЗВЕДЕНИЕ ЗВУКА
-		# ========================================================
 		voice_player.play()
-		
-		# Ждем, пока звук (da или taka) полностью не закончится
 		await voice_player.finished
 		
 	song_player.stop()
 
-# Универсальная анимация "Пружинки" для любой карточки
 func pop_card(card: Control):
 	card.pivot_offset = card.size / 2
 	var tween = create_tween()
 	tween.tween_property(card, "scale", Vector2(1.2, 1.2), 0.1)
 	tween.tween_property(card, "scale", Vector2(1.0, 1.0), 0.1)
 
-# Универсальное появление карточек по очереди
 func reveal_cards(box: BoxContainer, start_idx: int):
 	box.show()
 	for i in range(4):
@@ -230,10 +350,7 @@ func reveal_cards(box: BoxContainer, start_idx: int):
 			
 		await get_tree().create_timer(0.15).timeout
 		
-# ⭐универсальная ФУНКЦИЯ: Ушастик загадывает 4 звука подряд
-# ⭐ ОБНОВЛЕННАЯ ФУНКЦИЯ (Работает и для загадывания, и для повтора)
 func play_random_task_sequence(is_replay: bool = false):
-	# Если это не повтор, а первый раз — генерируем новую последовательность
 	if not is_replay:
 		current_task_sequence.clear() 
 		for i in range(4):
@@ -243,12 +360,9 @@ func play_random_task_sequence(is_replay: bool = false):
 	else:
 		print("Повторяем последовательность: ", current_task_sequence)
 	
-	# Предзагружаем звуки
 	var sound_da = load("res://assets/sounds/lesson3/da.mp3")
 	var sound_taka = load("res://assets/sounds/lesson3/taka.mp3")
 	
-
-	# Проигрываем последовательность (уже существующую)
 	for sound_name in current_task_sequence:
 		if sound_name == "da":
 			voice_player.stream = sound_da
@@ -262,80 +376,45 @@ func play_random_task_sequence(is_replay: bool = false):
 	song_player.stop()
 	print("Задание озвучено!")
 
-# ⭐ НОВАЯ ФУНКЦИЯ: Срабатывает при нажатии на кнопку "Повторить"
 func _on_repeat_button_pressed():
-	# Защита: если Ушастик сейчас говорит, мы не прерываем его
 	if voice_player.playing or song_player.playing:
 		return
-		
-	# Вызываем функцию воспроизведения, передавая is_replay = true
 	await play_random_task_sequence(true)
 
-# Воспроизводит голос Ушастика и ждет окончания
 func play_ushastik_voice(file_name: String):
 	voice_player.stream = load("res://assets/sounds/lesson3/" + file_name)
 	voice_player.play()
 	await voice_player.finished
+	
+func play_ushastik_voice_1(file_name: String):
+	voice_player.stream = load("res://assets/sounds/lesson1/" + file_name)
+	voice_player.play()
+	await voice_player.finished
 
-# Настройка карточек при старте игры
 func setup_cards():
 	for i in range(rhythm_box.get_child_count()):
 		var card = rhythm_box.get_child(i)
-		if i < 4: # Показываем только ежиков
+		if i < 4: 
 			card.show()
 			card.modulate = Color(0.5, 0.5, 0.5, 1.0) 
-		else: # Пчелок (и любых других) прячем
+		else: 
 			card.hide()
 			
 	for card in clap_box.get_children():
 		card.hide()
 
-
-func _on_check_button_pressed():
-	var user_sequence: Array[String] = []
-	
-	# Проходимся по слотам
-	for slot in top_slots_container.get_children():
-		if slot.current_card == null:
-			print("НЕВЕРНО! Не все слоты заполнены.")
-			return
-			
-		# ⭐ ПЕРЕВОДИМ ТИП КАРТОЧКИ В ЗВУК
-		var card_type = slot.current_card.card_type
-		if card_type == "hedgehog":
-			user_sequence.append("da")
-		elif card_type == "bee":
-			user_sequence.append("taka")
-		else:
-			user_sequence.append(card_type) # На случай, если попадется что-то другое
-			
-	print("Ответ ребенка: ", user_sequence)
-	print("Правильный ответ: ", current_task_sequence)
-	
-	if user_sequence == current_task_sequence:
-		print("ВЕРНО!")
-		# await play_ushastik_voice("successRu.mp3")
-	else:
-		print("НЕВЕРНО!")
-		# await play_ushastik_voice("failRu.mp3")
-		
-		
-# ⭐ Функция для блокировки/разблокировки инвентаря
 func set_inventory_locked(is_locked: bool):
 	for box_name in ["HedgehogsBox", "BeesBox"]:
 		var box = bottom_inventory_container.get_node(box_name)
 		if box:
 			for card in box.get_children():
 				card.can_drag = not is_locked
-				# Визуально затемняем, пока нельзя брать
 				card.modulate = Color(0.5, 0.5, 0.5, 1.0) if is_locked else Color(1, 1, 1, 1)
 
-# ⭐ Проверка: все ли слоты заполнены?
 func _on_slot_updated():
 	var filled_slots = 0
 	for slot in top_slots_container.get_children():
 		if slot.current_card != null:
 			filled_slots += 1
 			
-	# Включаем кнопку "Проверить" только если заполнены все 4 слота
 	check_button.disabled = (filled_slots < 4)
