@@ -1,5 +1,6 @@
 extends Control
 # Урок 3
+@onready var repeat_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/RepeatButton
 @onready var check_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BottomInventoryContainer/CheckButton
 @onready var start_button: Button = $MarginContainer/CustomButtom
 @onready var voice_player: AudioStreamPlayer = $VoicePlayer
@@ -25,7 +26,10 @@ func _ready() -> void:
 	# ⭐ Подключаем сигнал от каждого слота
 	for slot in top_slots_container.get_children():
 		slot.slot_updated.connect(_on_slot_updated)
-
+		
+	repeat_button.disabled = true
+	repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0) # Затемняем, что нельзя нажать
+	repeat_button.pressed.connect(_on_repeat_button_pressed)
 func _on_start_button_pressed():
 	start_button.hide() 
 	#await play_ushastik_voice("greetingRhythmRu.mp3")
@@ -138,6 +142,11 @@ func _stage_8_drag_game():
 	# 3. Ушастик загадывает ритм (и мы ЖДЕМ, пока он закончит)
 	await play_random_task_sequence()
 	
+	# ⭐ ВКЛЮЧАЕМ КНОПКУ REPEAT
+	repeat_button.disabled = false
+	repeat_button.modulate = Color(1, 1, 1, 1) 
+
+	
 	# ⭐ РАЗБЛОКИРУЕМ карточки (но кнопка "Проверить" еще выключена)
 	set_inventory_locked(false)
 	print("Карточки разблокированы! Ждем, пока ребенок заполнит слоты.")
@@ -222,41 +231,45 @@ func reveal_cards(box: BoxContainer, start_idx: int):
 		await get_tree().create_timer(0.15).timeout
 		
 # ⭐универсальная ФУНКЦИЯ: Ушастик загадывает 4 звука подряд
-# ⭐ ФУНКЦИЯ: Ушастик загадывает 4 звука подряд
-func play_random_task_sequence():
-	current_task_sequence.clear() 
+# ⭐ ОБНОВЛЕННАЯ ФУНКЦИЯ (Работает и для загадывания, и для повтора)
+func play_random_task_sequence(is_replay: bool = false):
+	# Если это не повтор, а первый раз — генерируем новую последовательность
+	if not is_replay:
+		current_task_sequence.clear() 
+		for i in range(4):
+			var random_sound = "da" if randf() < 0.5 else "taka"
+			current_task_sequence.append(random_sound)
+		print("Ушастик загадал последовательность: ", current_task_sequence)
+	else:
+		print("Повторяем последовательность: ", current_task_sequence)
 	
-	# 1. Предзагружаем звуки, чтобы они не тормозили при воспроизведении
+	# Предзагружаем звуки
 	var sound_da = load("res://assets/sounds/lesson3/da.mp3")
 	var sound_taka = load("res://assets/sounds/lesson3/taka.mp3")
 	
-	# 2. Генерируем 4 случайных звука
-	for i in range(4):
-		var random_sound = "da" if randf() < 0.5 else "taka"
-		current_task_sequence.append(random_sound)
-		
-	print("Ушастик загадал последовательность: ", current_task_sequence)
-	
-	# 3. Проигрываем последовательность
-	for i in range(4):
-		var sound_name = current_task_sequence[i]
-		print("Играет фрагмент ", i + 1, " из 4: ", sound_name) # ⭐ Проверка в консоли
-		
-		# Берем уже загруженный звук
+
+	# Проигрываем последовательность (уже существующую)
+	for sound_name in current_task_sequence:
 		if sound_name == "da":
 			voice_player.stream = sound_da
 		else:
 			voice_player.stream = sound_taka
 			
 		voice_player.play()
-		
-		# Ждем, пока звук полностью не проиграется
 		await voice_player.finished
-		
-		# ⭐ Пауза между звуками (увеличили до 0.5 сек для четкости)
 		await get_tree().create_timer(0.5).timeout
 		
-	print("Задание озвучено! Ждем ответа ребенка.")
+	song_player.stop()
+	print("Задание озвучено!")
+
+# ⭐ НОВАЯ ФУНКЦИЯ: Срабатывает при нажатии на кнопку "Повторить"
+func _on_repeat_button_pressed():
+	# Защита: если Ушастик сейчас говорит, мы не прерываем его
+	if voice_player.playing or song_player.playing:
+		return
+		
+	# Вызываем функцию воспроизведения, передавая is_replay = true
+	await play_random_task_sequence(true)
 
 # Воспроизводит голос Ушастика и ждет окончания
 func play_ushastik_voice(file_name: String):

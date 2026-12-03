@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://ur4hggi5nsam" path="res://scenes/lessons/base_lesson_1.tscn" id="1_d0vsi"]
 [ext_resource type="Script" uid="uid://cswmi0yudljog" path="res://scripts/lessons/lesson_3.gd" id="2_5imls"]
 [ext_resource type="Script" uid="uid://ck2chewwf5a86" path="res://scripts/lessons/persons_container_3.gd" id="3_pbavo"]
+[ext_resource type="Script" uid="uid://crxqxlmu2mrgp" path="res://scripts/repeat_button.gd" id="3_tng1t"]
 [ext_resource type="Script" uid="uid://cmirplbebhveh" path="res://scripts/ushastic_container_3.gd" id="4_8srgr"]
 [ext_resource type="AudioStream" uid="uid://datrkmla0tyr2" path="res://assets/sounds/lesson3/greetingRhythmRu.mp3" id="4_hqg1x"]
 [ext_resource type="PackedScene" uid="uid://cp6gfv476nw74" path="res://scenes/hedgehogCard.tscn" id="5_oqhly"]
@@ -15,6 +16,21 @@
 [ext_resource type="AudioStream" uid="uid://bkrp8mimnuamh" path="res://assets/sounds/lesson3/clapDa.mp3" id="10_hat5s"]
 [ext_resource type="Script" uid="uid://cljxcgg2q4fnu" path="res://scripts/check_button.gd" id="12_ewo3x"]
 [ext_resource type="Script" uid="uid://bm8vx1k23vxun" path="res://scripts/bee_drag.gd" id="12_tee13"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tng1t"]
+bg_color = Color(0.8552634, 0.6091828, 0.31056246, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.8784314, 0.48235294, 0, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8srgr"]
 bg_color = Color(0.54509807, 0.3529412, 0.16862746, 1)
@@ -111,6 +127,10 @@ data = PackedByteArray("//twxAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAE0AAF6XgADBQgK
 
 [node name="Lesson" unique_id=1921475603 instance=ExtResource("1_d0vsi")]
 script = ExtResource("2_5imls")
+
+[node name="RepeatButton" parent="MarginContainer/VBoxContainer/PanelContainer/HBoxContainer" parent_id_path=PackedInt32Array(1683751841) index="0" unique_id=823475134]
+theme_override_styles/disabled = SubResource("StyleBoxFlat_tng1t")
+script = ExtResource("3_tng1t")
 
 [node name="PersonsContainer" parent="MarginContainer/VBoxContainer" parent_id_path=PackedInt32Array(815305948) index="1" unique_id=1618720116]
 script = ExtResource("3_pbavo")
