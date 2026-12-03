@@ -210,9 +210,12 @@ func trigger_victory():
 	confetti_particles.emitting = true
 	ushastic.jump_ushastic()
 	victory_player.play()
-	
+
 	await victory_player.finished
+	
 	await get_tree().create_timer(1.5).timeout
+	# 5. Ушастик говорит финальную фразу (например: "Ура! Ты прошел урок!")
+	await play_ushastik_voice_1("hoorayRu.mp3")
 	
 	# Здесь можно добавить переход на карту
 	# get_tree().change_scene_to_file("res://scenes/WorldMap.tscn")
