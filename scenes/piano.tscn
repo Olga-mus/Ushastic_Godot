@@ -1,0 +1,168 @@
+[gd_scene format=3 uid="uid://e7gwcyy88518"]
+
+[ext_resource type="Script" uid="uid://c5bywov0clpbn" path="res://scripts/piano.gd" id="1_owty8"]
+[ext_resource type="Texture2D" uid="uid://bj6lv8yrvkkup" path="res://assets/piano/white.png" id="1_vxdml"]
+[ext_resource type="Texture2D" uid="uid://bq71tqax06xml" path="res://assets/piano/black.png" id="2_mm4n4"]
+[ext_resource type="Script" uid="uid://dhkvnsxh20e0i" path="res://scripts/piano_key.gd" id="2_s1p1n"]
+[ext_resource type="AudioStream" uid="uid://bg273k56e6uj" path="res://assets/sounds/lesson4/piano/C.ogg" id="3_kaqfv"]
+[ext_resource type="AudioStream" uid="uid://4n0l6f0j7am5" path="res://assets/sounds/lesson4/piano/D.ogg" id="4_kpibw"]
+[ext_resource type="AudioStream" uid="uid://cy3ll3rr7xmen" path="res://assets/sounds/lesson4/piano/E.ogg" id="5_eb3cy"]
+[ext_resource type="AudioStream" uid="uid://p2ofi51vlow2" path="res://assets/sounds/lesson4/piano/F.ogg" id="6_kmdxn"]
+[ext_resource type="AudioStream" uid="uid://crg4u48v1dwn2" path="res://assets/sounds/lesson4/piano/G.ogg" id="7_r68h2"]
+[ext_resource type="AudioStream" uid="uid://cakdyiljfkyty" path="res://assets/sounds/lesson4/piano/A.ogg" id="8_u2vf4"]
+[ext_resource type="AudioStream" uid="uid://fop2lji8d0pq" path="res://assets/sounds/lesson4/piano/B.ogg" id="9_llf5w"]
+[ext_resource type="AudioStream" uid="uid://dvg46ahn8a1lw" path="res://assets/sounds/lesson4/piano/CSharp.ogg" id="11_17wcg"]
+[ext_resource type="AudioStream" uid="uid://dintrvgrlv3en" path="res://assets/sounds/lesson4/piano/DSharp.ogg" id="12_owty8"]
+[ext_resource type="AudioStream" uid="uid://dcryvmutwit5g" path="res://assets/sounds/lesson4/piano/FSharp.ogg" id="13_2qukg"]
+[ext_resource type="AudioStream" uid="uid://830vp5xydabm" path="res://assets/sounds/lesson4/piano/GSharp.ogg" id="14_p8urw"]
+[ext_resource type="AudioStream" uid="uid://cmnp2g16v2scy" path="res://assets/sounds/lesson4/piano/ASharp.ogg" id="15_ffdfw"]
+[ext_resource type="PackedScene" uid="uid://iiwtbuekp2e1" path="res://scenes/bear.tscn" id="16_17wcg"]
+[ext_resource type="PackedScene" uid="uid://bwsnq405ou84a" path="res://scenes/bird.tscn" id="17_owty8"]
+
+[node name="Piano" type="Control" unique_id=1142345788]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -310.0
+offset_bottom = -480.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_owty8")
+
+[node name="WhiteKeys" type="HBoxContainer" parent="." unique_id=754634074]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+theme_override_constants/separation = 0
+
+[node name="Key_C" type="TextureButton" parent="WhiteKeys" unique_id=848031333]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("3_kaqfv")
+
+[node name="Key_D" type="TextureButton" parent="WhiteKeys" unique_id=1286246269]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("4_kpibw")
+
+[node name="Key_E" type="TextureButton" parent="WhiteKeys" unique_id=492904808]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("5_eb3cy")
+
+[node name="Key_F" type="TextureButton" parent="WhiteKeys" unique_id=19981877]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("6_kmdxn")
+
+[node name="Key_G" type="TextureButton" parent="WhiteKeys" unique_id=138228723]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("7_r68h2")
+
+[node name="Key_A" type="TextureButton" parent="WhiteKeys" unique_id=1183911845]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("8_u2vf4")
+
+[node name="Key_B" type="TextureButton" parent="WhiteKeys" unique_id=1795545809]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("9_llf5w")
+
+[node name="BlackKeys" type="Control" parent="." unique_id=1736872431]
+visible = false
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+mouse_filter = 2
+
+[node name="Key_CSharp" type="TextureButton" parent="BlackKeys" unique_id=352028493]
+layout_mode = 0
+offset_left = 168.0
+offset_right = 298.0
+offset_bottom = 300.0
+texture_normal = ExtResource("2_mm4n4")
+texture_pressed = ExtResource("2_mm4n4")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("11_17wcg")
+
+[node name="Key_DSharp" type="TextureButton" parent="BlackKeys" unique_id=806506701]
+layout_mode = 0
+offset_left = 400.0
+offset_right = 530.0
+offset_bottom = 300.0
+texture_normal = ExtResource("2_mm4n4")
+texture_pressed = ExtResource("2_mm4n4")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("12_owty8")
+
+[node name="Key_FSharp" type="TextureButton" parent="BlackKeys" unique_id=1940991386]
+layout_mode = 0
+offset_left = 856.0
+offset_right = 986.0
+offset_bottom = 300.0
+texture_normal = ExtResource("2_mm4n4")
+texture_pressed = ExtResource("2_mm4n4")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("13_2qukg")
+
+[node name="Key_GSharp" type="TextureButton" parent="BlackKeys" unique_id=945799167]
+layout_mode = 0
+offset_left = 1088.0
+offset_right = 1218.0
+offset_bottom = 300.0
+texture_normal = ExtResource("2_mm4n4")
+texture_pressed = ExtResource("2_mm4n4")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("14_p8urw")
+
+[node name="Key_ASharp" type="TextureButton" parent="BlackKeys" unique_id=1972884268]
+layout_mode = 0
+offset_left = 1320.0
+offset_right = 1450.0
+offset_bottom = 300.0
+texture_normal = ExtResource("2_mm4n4")
+texture_pressed = ExtResource("2_mm4n4")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("15_ffdfw")
+
+[node name="Free" type="Control" parent="." unique_id=1870073480]
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="Bear" parent="Free" unique_id=985561905 instance=ExtResource("16_17wcg")]
+position = Vector2(80, 80)
+scale = Vector2(0.3, 0.3)
+
+[node name="Bird" parent="Free" unique_id=997580156 instance=ExtResource("17_owty8")]
+position = Vector2(1531, 80)
+scale = Vector2(0.5, 0.5)

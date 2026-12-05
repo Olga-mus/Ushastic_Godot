@@ -102,6 +102,8 @@ func _stage_1_hedgehogs():
 func _stage_2_show_claps():
 	await reveal_cards(clap_box, 0)
 	await play_ushastik_voice("clapTogetherRu.mp3")
+	await get_tree().create_timer(1).timeout
+
 
 func _stage_3_hedgehogs_and_claps():
 	await play_sequence("da.mp3", 0, true)
@@ -117,7 +119,7 @@ func _stage_4_bees():
 func _stage_5_show_claps_2():
 	await reveal_cards(clap_box, 4)
 	await play_ushastik_voice("clapTogetherRu.mp3")
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(1).timeout
 
 func _stage_6_bees_and_claps():
 	await play_sequence("taka.mp3", 4, true)
