@@ -1,10 +1,12 @@
 [gd_scene format=3 uid="uid://corogbeali54p"]
 
 [ext_resource type="PackedScene" uid="uid://ur4hggi5nsam" path="res://scenes/lessons/base_lesson_1.tscn" id="1_vbh0q"]
+[ext_resource type="Script" uid="uid://b6ix262cbhq0k" path="res://scripts/lessons/lesson_4.gd" id="2_7jxsl"]
 [ext_resource type="Script" uid="uid://dj6jbp4k64ys7" path="res://scripts/lessons/persons_container_4.gd" id="2_v7crj"]
 [ext_resource type="PackedScene" uid="uid://e7gwcyy88518" path="res://scenes/piano.tscn" id="5_b18t1"]
 
 [node name="Lesson" unique_id=1921475603 instance=ExtResource("1_vbh0q")]
+script = ExtResource("2_7jxsl")
 
 [node name="PersonsContainer" parent="MarginContainer/VBoxContainer" parent_id_path=PackedInt32Array(815305948) index="1" unique_id=1618720116]
 size_flags_vertical = 6
@@ -19,5 +21,6 @@ size_flags_vertical = 4
 offset_transform_enabled = true
 
 [node name="UshasticContainer" parent="MarginContainer/VBoxContainer/PersonsContainer" index="1" unique_id=1460492550]
-visible = false
 mouse_filter = 2
+
+[node name="VoicePlayer" type="AudioStreamPlayer" parent="." index="5" unique_id=41649902]
