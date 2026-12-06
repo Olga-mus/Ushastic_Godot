@@ -106,3 +106,25 @@ func _on_key_touched(note_name):
 		hand_tween.kill()
 		
 	key_played.emit(note_name)
+	
+# ⭐ Функция для блокировки/разблокировки клавиш
+# ⭐ Функция для блокировки/разблокировки клавиш
+func lock_keys(is_locked: bool):
+	for i in range(white_keys.get_child_count()):
+		var key = white_keys.get_child(i)
+		
+		if is_locked:
+			# 1. Клавиша реагирует на клики (чтобы дать отклик), но не играет звук
+			key.mouse_filter = Control.MOUSE_FILTER_STOP
+			key.is_locked = true # ⭐ Передаем флаг в скрипт клавиши
+			
+			# 2. Затемняем клавишу (сохраняя градиент, но делая его бледным)
+			key.modulate = key.modulate.darkened(0.4) 
+		else:
+			key.mouse_filter = Control.MOUSE_FILTER_STOP
+			key.is_locked = false
+			
+			# 3. Возвращаем яркий цвет
+			# (Восстанавливаем градиент заново)
+			var weight = float(i) / float(white_keys.get_child_count() - 1)
+			key.modulate = COLOR_LOW.lerp(COLOR_HIGH, weight)

@@ -19,6 +19,10 @@ func _ready():
 
 func _on_start_button_pressed():
 	start_button.hide()
+	
+	# ⭐ БЛОКИРУЕМ клавиши, пока Ушастик говорит и показывает
+	piano.lock_keys(true)
+	
 	await play_ushastik_voice("greetingRu.mp3")
 	
 	var tween = create_tween()
@@ -28,16 +32,17 @@ func _on_start_button_pressed():
 	piano.show()
 	await play_ushastik_voice("goToHighSoundsRu.mp3")
 	
-	# ⭐ Играем гамму вверх
+	# ⭐ Играем гамму вверх (клавиши всё ещё заблокированы)
 	await _play_scale_sequence()
 	
 	await play_ushastik_voice("repeatRu.mp3")
 	
-	# Даем ход ребенку
+	# ⭐ РАЗБЛОКИРУЕМ клавиши перед ходом ребенка
+	piano.lock_keys(false)
 	is_player_turn = true
 	current_key_index = 0
 
-# ⭐ Демонстрация текущей гаммы (работает и для "вверх", и для "вниз")
+# ⭐ Демонстрация текущей гаммы
 func _play_scale_sequence():
 	for key_name in target_sequence:
 		await piano.play_note_visually(key_name)
@@ -53,37 +58,34 @@ func _on_piano_key_played(note_name):
 	if note_name == expected_note:
 		current_key_index += 1
 		
-		# Если дошел до конца текущей последовательности
 		if current_key_index >= target_sequence.size():
-			is_player_turn = false # Блокируем нажатия
+			is_player_turn = false # Блокируем логику
+			piano.lock_keys(true)  # ⭐ БЛОКИРУЕМ клавиши
 			
-			# ⭐ Проверяем: это была гамма ВВЕРХ или ВНИЗ?
-			# Если первая нота была C (До), значит мы только что сыграли ВВЕРХ
+			# Проверяем: это была гамма ВВЕРХ или ВНИЗ?
 			if target_sequence[0] == "Key_C":
-				# 1. Хвалим ребенка
 				await play_ushastik_voice("goToLowSoundsRu.mp3")
 				
-				# 2. Меняем последовательность на обратную (ВНИЗ)
+				# Меняем последовательность на обратную (ВНИЗ)
 				target_sequence = ["Key_B", "Key_A", "Key_G", "Key_F", "Key_E", "Key_D", "Key_C"]
 				current_key_index = 0
 				
-				# 3. Показываем гамму вниз
+				# Показываем гамму вниз (клавиши заблокированы)
 				await _play_scale_sequence()
-				
-				# 4. Просим повторить
 				await play_ushastik_voice("repeatRu.mp3")
 				
-				# 5. Снова даем ход ребенку
+				# ⭐ РАЗБЛОКИРУЕМ для ребенка
+				piano.lock_keys(false)
 				is_player_turn = true
 				
 			else:
-				# ⭐ Если первая нота была B (Си) — мы сыграли ВНИЗ и закончили!
-				#await play_ushastik_voice("successRu.mp3")
+				# Если сыграли ВНИЗ — урок закончен
+				# await play_ushastik_voice("successRu.mp3")
 				print("УРА! Урок полностью пройден! И вверх, и вниз!")
-				# (Здесь можно добавить салют, закрасить морковку и т.д.)
+				# (Здесь можно оставить клавиши заблокированными и включить салют)
 				
 	else:
-		# ⭐ Если промахнулся — просим пианино показать подсказку
+		# Если промахнулся — просим пианино показать подсказку
 		piano.show_hint(expected_note)
 
 func play_ushastik_voice(file_name: String):
