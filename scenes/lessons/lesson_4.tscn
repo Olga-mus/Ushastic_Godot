@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://ur4hggi5nsam" path="res://scenes/lessons/base_lesson_1.tscn" id="1_vbh0q"]
 [ext_resource type="Script" uid="uid://b6ix262cbhq0k" path="res://scripts/lessons/lesson_4.gd" id="2_7jxsl"]
 [ext_resource type="Script" uid="uid://dj6jbp4k64ys7" path="res://scripts/lessons/persons_container_4.gd" id="2_v7crj"]
+[ext_resource type="PackedScene" uid="uid://dw8tfoual2p0c" path="res://scenes/ushastic.tscn" id="4_yxqeb"]
 [ext_resource type="PackedScene" uid="uid://e7gwcyy88518" path="res://scenes/piano.tscn" id="5_b18t1"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7jxsl"]
@@ -31,14 +32,17 @@ size_flags_vertical = 6
 mouse_filter = 2
 script = ExtResource("2_v7crj")
 
-[node name="Piano" parent="MarginContainer/VBoxContainer/PersonsContainer" index="0" unique_id=1142345788 instance=ExtResource("5_b18t1")]
+[node name="JumpingUshastic" parent="MarginContainer/VBoxContainer/PersonsContainer" index="0" unique_id=1536299866 instance=ExtResource("4_yxqeb")]
+scale = Vector2(0.3, 0.3)
+
+[node name="Piano" parent="MarginContainer/VBoxContainer/PersonsContainer" index="1" unique_id=1142345788 instance=ExtResource("5_b18t1")]
 custom_minimum_size = Vector2(1610, 600)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 offset_transform_enabled = true
 
-[node name="UshasticContainer" parent="MarginContainer/VBoxContainer/PersonsContainer" index="1" unique_id=1460492550]
+[node name="UshasticContainer" parent="MarginContainer/VBoxContainer/PersonsContainer" index="2" unique_id=1460492550]
 mouse_filter = 2
 
 [node name="VoicePlayer" type="AudioStreamPlayer" parent="." index="5" unique_id=41649902]

@@ -23,14 +23,18 @@ var current_state: State = State.IDLE
 const SEQUENCE_UP = ["Key_C", "Key_D", "Key_E", "Key_F", "Key_G", "Key_A", "Key_B"]
 const SEQUENCE_DOWN = ["Key_B", "Key_A", "Key_G", "Key_F", "Key_E", "Key_D", "Key_C"]
 
-# ⭐ ТАЙМИНГИ (Темп мелодии)
+# ⭐ ТАЙМИНГИ
 const DELAY_BETWEEN_NOTES = 0.15
-const QUIZ_NOTE_DELAY = 0.75 # ⭐ НОВАЯ КОНСТАНТА: Темп в задании (как в обучении)
+const QUIZ_NOTE_DELAY = 0.75 
 
 @onready var piano: Control = $MarginContainer/VBoxContainer/PersonsContainer/Piano
 @onready var start_button: Button = $MarginContainer/CustomButtom 
 @onready var voice_player: AudioStreamPlayer = $VoicePlayer
 @onready var ushastic: Node2D = $MarginContainer/VBoxContainer/PersonsContainer/UshasticContainer/Ushastic
+
+# ⭐ ССЫЛКА НА ВТОРОГО УШАСТИКА (прыгающего)
+# ⚠️ Проверьте путь, он должен совпадать с тем, куда вы его положили!
+@onready var jumping_ushastic: Node2D = $MarginContainer/VBoxContainer/PersonsContainer/JumpingUshastic
 @onready var repeat_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/RepeatButton
 
 # ⭐ Ссылки на морковки и эффекты
@@ -51,12 +55,10 @@ const QUIZ_NOTE_DELAY = 0.75 # ⭐ НОВАЯ КОНСТАНТА: Темп в з
 var current_key_index: int = 0
 var active_sequence: Array = []
 
-# Переменные для викторины
 var quiz_direction_queue: Array[String] = []
 var last_direction: String = ""
 var direction_repeat_count: int = 0
 
-# Переменные для морковок
 var carrots_collected: int = 0 
 const MAX_CARROWS: int = 3     
 
@@ -65,7 +67,6 @@ const TAIL_EMPTY_COLOR = Color(0.2, 0.8, 0.2, 0.3)
 const BODY_FILLED_COLOR = Color(1.0, 0.6, 0.0, 1.0)
 const TAIL_FILLED_COLOR = Color(0.2, 0.8, 0.2, 1.0)
 
-# ⭐ ПЕРЕМЕННЫЕ ДЛЯ ОЦЕНКИ НАПРАВЛЕНИЯ
 var quiz_notes_pressed: Array[String] = []
 var eval_timer: Timer
 var is_repeating: bool = false
@@ -75,22 +76,21 @@ var is_repeating: bool = false
 # ============================================================
 func _ready():
 	piano.hide()
+	jumping_ushastic.hide() # Прячем второго Ушастика при старте
+	
 	start_button.pressed.connect(_on_start_button_pressed)
 	piano.key_played.connect(_on_piano_key_played)
 	
-	# ⭐ Настройка кнопки Repeat (заблокирована при старте)
 	repeat_button.disabled = true
 	repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0) 
 	repeat_button.pressed.connect(_on_repeat_button_pressed)
 	
-	# ⭐ Создаем таймер для оценки направления
 	eval_timer = Timer.new()
 	eval_timer.one_shot = true
 	eval_timer.wait_time = 2.0
 	eval_timer.timeout.connect(_evaluate_quiz_direction)
 	add_child(eval_timer)
 	
-	# Морковки
 	body_one.modulate = BODY_EMPTY_COLOR
 	tail_one.modulate = TAIL_EMPTY_COLOR
 	body_two.modulate = BODY_EMPTY_COLOR
@@ -202,7 +202,6 @@ func _start_quiz_round():
 	for key_name in active_sequence:
 		var sound = piano.white_keys.get_node(key_name).note_sound
 		piano._play_sound(sound)
-		# ⭐ ИСПОЛЬЗУЕМ МЕДЛЕННЫЙ ТЕМП QUIZ_NOTE_DELAY
 		await get_tree().create_timer(QUIZ_NOTE_DELAY).timeout
 		
 	await get_tree().create_timer(QUIZ_NOTE_DELAY).timeout
@@ -232,7 +231,6 @@ func _on_repeat_button_pressed():
 	for key_name in active_sequence:
 		var sound = piano.white_keys.get_node(key_name).note_sound
 		piano._play_sound(sound)
-		# ⭐ ИСПОЛЬЗУЕМ МЕДЛЕННЫЙ ТЕМП QUIZ_NOTE_DELAY
 		await get_tree().create_timer(QUIZ_NOTE_DELAY).timeout
 		
 	await get_tree().create_timer(QUIZ_NOTE_DELAY).timeout
@@ -299,7 +297,6 @@ func _evaluate_quiz_direction():
 		for key_name in active_sequence:
 			var sound = piano.white_keys.get_node(key_name).note_sound
 			piano._play_sound(sound)
-			# ⭐ ИСПОЛЬЗУЕМ МЕДЛЕННЫЙ ТЕМП QUIZ_NOTE_DELAY
 			await get_tree().create_timer(QUIZ_NOTE_DELAY).timeout
 			
 		await get_tree().create_timer(QUIZ_NOTE_DELAY).timeout
@@ -394,10 +391,35 @@ func free_mode():
 # ⭐ ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 # ============================================================
 
+# ⭐ ОБНОВЛЕННАЯ ФУНКЦИЯ: Прыгающий Ушастик
 func _demonstrate_sequence(sequence: Array):
+	# Показываем второго Ушастика
+	jumping_ushastic.show()
+	
+	# Ставим его над первой клавишей
+	var first_key = piano.white_keys.get_node(sequence[0])
+	jumping_ushastic.global_position = first_key.global_position + Vector2(first_key.size.x / 2, -100)
+	
 	for key_name in sequence:
+		var key_node = piano.white_keys.get_node(key_name)
+		
+		# ⭐ Вычисляем точку над клавишей (по центру)
+		var target_pos = key_node.global_position + Vector2(key_node.size.x / 2, -100)
+		
+		# ⭐ Создаем анимацию прыжка (Tween)
+		var tween = create_tween()
+		tween.tween_property(jumping_ushastic, "global_position", target_pos, 0.2)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			
+		# Ждем, пока Ушастик допрыгнет
+		await tween.finished
+		
+		# Играем ноту
 		await piano.play_note_visually(key_name)
 		await get_tree().create_timer(DELAY_BETWEEN_NOTES).timeout
+	
+	# Прячем Ушастика после окончания мелодии
+	jumping_ushastic.hide()
 
 func _show_button_as_task():
 	start_button.text = "Задание"
