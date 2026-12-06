@@ -5,8 +5,26 @@
 [ext_resource type="Script" uid="uid://dj6jbp4k64ys7" path="res://scripts/lessons/persons_container_4.gd" id="2_v7crj"]
 [ext_resource type="PackedScene" uid="uid://e7gwcyy88518" path="res://scenes/piano.tscn" id="5_b18t1"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7jxsl"]
+bg_color = Color(0.8552634, 0.6091828, 0.31056246, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.8784314, 0.48235294, 0, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
 [node name="Lesson" unique_id=1921475603 instance=ExtResource("1_vbh0q")]
 script = ExtResource("2_7jxsl")
+
+[node name="RepeatButton" parent="MarginContainer/VBoxContainer/PanelContainer/HBoxContainer" parent_id_path=PackedInt32Array(1683751841) index="0" unique_id=823475134]
+theme_override_styles/disabled = SubResource("StyleBoxFlat_7jxsl")
 
 [node name="PersonsContainer" parent="MarginContainer/VBoxContainer" parent_id_path=PackedInt32Array(815305948) index="1" unique_id=1618720116]
 size_flags_vertical = 6

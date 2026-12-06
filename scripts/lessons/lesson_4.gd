@@ -65,6 +65,7 @@ const TAIL_FILLED_COLOR = Color(0.2, 0.8, 0.2, 1.0)
 # ⭐ ПЕРЕМЕННЫЕ ДЛЯ ОЦЕНКИ НАПРАВЛЕНИЯ
 var quiz_notes_pressed: Array[String] = []
 var eval_timer: Timer
+var is_repeating: bool = false
 
 # ============================================================
 # ⭐ ИНИЦИАЛИЗАЦИЯ
@@ -74,14 +75,19 @@ func _ready():
 	start_button.pressed.connect(_on_start_button_pressed)
 	piano.key_played.connect(_on_piano_key_played)
 	
-	# ⭐ Создаем таймер для оценки направления в викторине
+	# ⭐ Настройка кнопки Repeat (заблокирована при старте)
+	repeat_button.disabled = true
+	repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0) 
+	repeat_button.pressed.connect(_on_repeat_button_pressed)
+	
+	# ⭐ Создаем таймер для оценки направления
 	eval_timer = Timer.new()
 	eval_timer.one_shot = true
-	eval_timer.wait_time = 2.0 # Ждем 2 секунды тишины после последнего нажатия
+	eval_timer.wait_time = 2.0
 	eval_timer.timeout.connect(_evaluate_quiz_direction)
 	add_child(eval_timer)
 	
-	# Делаем морковки пустыми при старте
+	# Морковки
 	body_one.modulate = BODY_EMPTY_COLOR
 	tail_one.modulate = TAIL_EMPTY_COLOR
 	body_two.modulate = BODY_EMPTY_COLOR
@@ -143,6 +149,11 @@ func _start_phase_task():
 
 func _on_task_button_pressed():
 	start_button.hide()
+	
+	# ⭐ Включаем кнопку Repeat ЗАРАНЕЕ, чтобы если звук taskRu не найден, она не осталась заблокированной
+	repeat_button.disabled = false
+	repeat_button.modulate = Color(1, 1, 1, 1)
+	
 	await play_voice("taskRu.mp3")
 	
 	carrots_collected = 0
@@ -174,7 +185,9 @@ func _start_quiz_round():
 	current_state = State.SHOWING_QUIZ
 	piano.lock_keys(true)
 	
-	# Очищаем список нажатых нот и останавливаем таймер
+	repeat_button.disabled = true
+	repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0)
+	
 	quiz_notes_pressed.clear()
 	eval_timer.stop()
 	
@@ -184,7 +197,6 @@ func _start_quiz_round():
 	
 	print("Ушастик загадал (", direction, "): ", active_sequence)
 	
-	# Проигрываем мелодию БЕЗ ВИЗУАЛЬНЫХ ПОДСКАЗОК
 	for key_name in active_sequence:
 		var sound = piano.white_keys.get_node(key_name).note_sound
 		piano._play_sound(sound)
@@ -195,23 +207,53 @@ func _start_quiz_round():
 	print("Ждем ответа ребенка...")
 	piano.lock_keys(false)
 	current_state = State.WAITING_QUIZ
+	
+	# ⭐ Включаем кнопку Repeat
+	repeat_button.disabled = false
+	repeat_button.modulate = Color(1, 1, 1, 1)
 
-# ⭐ ОЦЕНКА НАПРАВЛЕНИЯ (Строгая проверка каждой ноты)
+func _on_repeat_button_pressed():
+	if current_state != State.WAITING_QUIZ or is_repeating:
+		return
+		
+	if voice_player.playing:
+		return
+		
+	is_repeating = true
+	
+	repeat_button.disabled = true
+	repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0)
+	piano.lock_keys(true)
+	eval_timer.stop() 
+	quiz_notes_pressed.clear()
+	
+	for key_name in active_sequence:
+		var sound = piano.white_keys.get_node(key_name).note_sound
+		piano._play_sound(sound)
+		await get_tree().create_timer(0.5).timeout
+		
+	await get_tree().create_timer(0.5).timeout
+	
+	piano.lock_keys(false)
+	repeat_button.disabled = false
+	repeat_button.modulate = Color(1, 1, 1, 1)
+	is_repeating = false
+
 func _evaluate_quiz_direction():
 	if current_state != State.WAITING_QUIZ:
 		return
 		
-	# Если ребенок нажал меньше 2 нот, мы не можем определить направление
 	if quiz_notes_pressed.size() < 2:
 		return 
 		
 	current_state = State.SHOWING_QUIZ
 	piano.lock_keys(true)
 	
-	# Список всех нот по порядку от низкой к высокой
+	repeat_button.disabled = true
+	repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0)
+	
 	var notes_order = ["Key_C", "Key_D", "Key_E", "Key_F", "Key_G", "Key_A", "Key_B"]
 	
-	# Переводим имена нажатых клавиш в их индексы (0 для До, 6 для Си)
 	var pressed_indices: Array[int] = []
 	for note in quiz_notes_pressed:
 		pressed_indices.append(notes_order.find(note))
@@ -219,7 +261,6 @@ func _evaluate_quiz_direction():
 	var is_correct = false
 	
 	if active_sequence == SEQUENCE_UP:
-		# ⭐ Проверяем, что КАЖДАЯ следующая нота строго выше предыдущей
 		is_correct = true
 		for i in range(1, pressed_indices.size()):
 			if pressed_indices[i] <= pressed_indices[i-1]:
@@ -227,7 +268,6 @@ func _evaluate_quiz_direction():
 				break
 				
 	elif active_sequence == SEQUENCE_DOWN:
-		# ⭐ Проверяем, что КАЖДАЯ следующая нота строго ниже предыдущей
 		is_correct = true
 		for i in range(1, pressed_indices.size()):
 			if pressed_indices[i] >= pressed_indices[i-1]:
@@ -253,16 +293,18 @@ func _evaluate_quiz_direction():
 		await play_voice_1("failRu.mp3")
 		await get_tree().create_timer(1.0).timeout
 		
-		# Повторяем ту же мелодию для новой попытки
 		for key_name in active_sequence:
 			var sound = piano.white_keys.get_node(key_name).note_sound
 			piano._play_sound(sound)
 			await get_tree().create_timer(0.5).timeout
 			
 		await get_tree().create_timer(0.5).timeout
-		quiz_notes_pressed.clear() # Очищаем для новой попытки
+		quiz_notes_pressed.clear()
 		piano.lock_keys(false)
 		current_state = State.WAITING_QUIZ
+		
+		repeat_button.disabled = false
+		repeat_button.modulate = Color(1, 1, 1, 1)
 
 # ============================================================
 # ⭐ ОБРАБОТКА НАЖАТИЙ РЕБЕНКА
@@ -271,13 +313,11 @@ func _on_piano_key_played(note_name):
 	if current_state != State.WAITING_UP and current_state != State.WAITING_DOWN and current_state != State.WAITING_QUIZ:
 		return
 		
-	# ⭐ ЛОГИКА ДЛЯ ВИКТОРИНЫ: просто записываем ноты и ждем паузы
 	if current_state == State.WAITING_QUIZ:
 		quiz_notes_pressed.append(note_name)
-		eval_timer.start() # Перезапускаем таймер (ждем 2 секунды тишины)
+		eval_timer.start()
 		return
 		
-	# ЛОГИКА ДЛЯ ОБУЧЕНИЯ (точное попадание)
 	var expected_note = active_sequence[current_key_index]
 	
 	if note_name == expected_note:
@@ -326,6 +366,8 @@ func trigger_victory():
 	print("УРОК ПРОЙДЕН! Праздник начался!")
 	
 	piano.lock_keys(true)
+	repeat_button.disabled = true
+	repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0)
 	
 	confetti_particles.emitting = true
 	ushastic.jump_ushastic()
@@ -362,12 +404,21 @@ func _show_button_as_task():
 		
 	start_button.pressed.connect(_on_task_button_pressed)
 
+# ⭐ ЗАЩИЩЕННАЯ ФУНКЦИЯ ЗВУКА (не зависает, если файл не найден)
 func play_voice(file_name: String):
-	voice_player.stream = load("res://assets/sounds/lesson4/" + file_name)
-	voice_player.play()
-	await voice_player.finished
+	var path = "res://assets/sounds/lesson4/" + file_name
+	if ResourceLoader.exists(path):
+		voice_player.stream = load(path)
+		voice_player.play()
+		await voice_player.finished
+	else:
+		print("⚠️ ВНИМАНИЕ: Звук не найден: ", path)
 	
 func play_voice_1(file_name: String):
-	voice_player.stream = load("res://assets/sounds/lesson1/" + file_name)
-	voice_player.play()
-	await voice_player.finished
+	var path = "res://assets/sounds/lesson1/" + file_name
+	if ResourceLoader.exists(path):
+		voice_player.stream = load(path)
+		voice_player.play()
+		await voice_player.finished
+	else:
+		print("⚠️ ВНИМАНИЕ: Звук не найден: ", path)
