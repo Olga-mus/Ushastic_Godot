@@ -10,6 +10,7 @@
 [ext_resource type="AudioStream" uid="uid://crg4u48v1dwn2" path="res://assets/sounds/lesson4/piano/G.ogg" id="7_r68h2"]
 [ext_resource type="AudioStream" uid="uid://cakdyiljfkyty" path="res://assets/sounds/lesson4/piano/A.ogg" id="8_u2vf4"]
 [ext_resource type="AudioStream" uid="uid://fop2lji8d0pq" path="res://assets/sounds/lesson4/piano/B.ogg" id="9_llf5w"]
+[ext_resource type="Texture2D" uid="uid://8fmr54ju53rs" path="res://assets/icon/finger.png" id="13_ryqhq"]
 [ext_resource type="PackedScene" uid="uid://iiwtbuekp2e1" path="res://scenes/bear.tscn" id="16_17wcg"]
 [ext_resource type="PackedScene" uid="uid://bwsnq405ou84a" path="res://scenes/bird.tscn" id="17_owty8"]
 
@@ -100,3 +101,10 @@ position = Vector2(1531, 80)
 scale = Vector2(0.5, 0.5)
 
 [node name="PianoPlayer" type="AudioStreamPlayer" parent="." unique_id=1140522311]
+
+[node name="HintHand" type="TextureRect" parent="." unique_id=2117112874]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+mouse_filter = 2
+texture = ExtResource("13_ryqhq")
