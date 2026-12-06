@@ -22,7 +22,10 @@ var current_state: State = State.IDLE
 # ============================================================
 const SEQUENCE_UP = ["Key_C", "Key_D", "Key_E", "Key_F", "Key_G", "Key_A", "Key_B"]
 const SEQUENCE_DOWN = ["Key_B", "Key_A", "Key_G", "Key_F", "Key_E", "Key_D", "Key_C"]
+
+# ⭐ ТАЙМИНГИ (Темп мелодии)
 const DELAY_BETWEEN_NOTES = 0.15
+const QUIZ_NOTE_DELAY = 0.75 # ⭐ НОВАЯ КОНСТАНТА: Темп в задании (как в обучении)
 
 @onready var piano: Control = $MarginContainer/VBoxContainer/PersonsContainer/Piano
 @onready var start_button: Button = $MarginContainer/CustomButtom 
@@ -150,7 +153,6 @@ func _start_phase_task():
 func _on_task_button_pressed():
 	start_button.hide()
 	
-	# ⭐ Включаем кнопку Repeat ЗАРАНЕЕ, чтобы если звук taskRu не найден, она не осталась заблокированной
 	repeat_button.disabled = false
 	repeat_button.modulate = Color(1, 1, 1, 1)
 	
@@ -200,15 +202,15 @@ func _start_quiz_round():
 	for key_name in active_sequence:
 		var sound = piano.white_keys.get_node(key_name).note_sound
 		piano._play_sound(sound)
-		await get_tree().create_timer(0.5).timeout
+		# ⭐ ИСПОЛЬЗУЕМ МЕДЛЕННЫЙ ТЕМП QUIZ_NOTE_DELAY
+		await get_tree().create_timer(QUIZ_NOTE_DELAY).timeout
 		
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(QUIZ_NOTE_DELAY).timeout
 	
 	print("Ждем ответа ребенка...")
 	piano.lock_keys(false)
 	current_state = State.WAITING_QUIZ
 	
-	# ⭐ Включаем кнопку Repeat
 	repeat_button.disabled = false
 	repeat_button.modulate = Color(1, 1, 1, 1)
 
@@ -230,9 +232,10 @@ func _on_repeat_button_pressed():
 	for key_name in active_sequence:
 		var sound = piano.white_keys.get_node(key_name).note_sound
 		piano._play_sound(sound)
-		await get_tree().create_timer(0.5).timeout
+		# ⭐ ИСПОЛЬЗУЕМ МЕДЛЕННЫЙ ТЕМП QUIZ_NOTE_DELAY
+		await get_tree().create_timer(QUIZ_NOTE_DELAY).timeout
 		
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(QUIZ_NOTE_DELAY).timeout
 	
 	piano.lock_keys(false)
 	repeat_button.disabled = false
@@ -296,9 +299,10 @@ func _evaluate_quiz_direction():
 		for key_name in active_sequence:
 			var sound = piano.white_keys.get_node(key_name).note_sound
 			piano._play_sound(sound)
-			await get_tree().create_timer(0.5).timeout
+			# ⭐ ИСПОЛЬЗУЕМ МЕДЛЕННЫЙ ТЕМП QUIZ_NOTE_DELAY
+			await get_tree().create_timer(QUIZ_NOTE_DELAY).timeout
 			
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(QUIZ_NOTE_DELAY).timeout
 		quiz_notes_pressed.clear()
 		piano.lock_keys(false)
 		current_state = State.WAITING_QUIZ
@@ -404,7 +408,6 @@ func _show_button_as_task():
 		
 	start_button.pressed.connect(_on_task_button_pressed)
 
-# ⭐ ЗАЩИЩЕННАЯ ФУНКЦИЯ ЗВУКА (не зависает, если файл не найден)
 func play_voice(file_name: String):
 	var path = "res://assets/sounds/lesson4/" + file_name
 	if ResourceLoader.exists(path):
