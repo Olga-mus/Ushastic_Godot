@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://ur4hggi5nsam" path="res://scenes/lessons/base_lesson_1.tscn" id="1_a4wt1"]
 [ext_resource type="Script" uid="uid://boysjtnniuc4n" path="res://scripts/lesson_5.gd" id="2_m1qlk"]
 [ext_resource type="Texture2D" uid="uid://8fmr54ju53rs" path="res://assets/icon/finger.png" id="4_3i58s"]
+[ext_resource type="PackedScene" uid="uid://bg3virnepc3i0" path="res://scenes/bee_card.tscn" id="4_pyl6q"]
 [ext_resource type="PackedScene" uid="uid://cp6gfv476nw74" path="res://scenes/hedgehogCard.tscn" id="4_s8ive"]
 [ext_resource type="PackedScene" uid="uid://bof44is4ur360" path="res://scenes/stump.tscn" id="6_3i58s"]
 [ext_resource type="AudioStream" uid="uid://dv05wdwmpjeao" path="res://assets/sounds/lesson5/greetingRu.mp3" id="6_pyl6q"]
@@ -104,16 +105,36 @@ size_flags_vertical = 4
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="Base_Card_Container" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="0" unique_id=93412644 instance=ExtResource("4_s8ive")]
+[node name="Hedgehog_Card_Container" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="0" unique_id=93412644 instance=ExtResource("4_s8ive")]
+visible = false
 layout_mode = 2
 
-[node name="Base_Card_Container2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="1" unique_id=2021401991 instance=ExtResource("4_s8ive")]
+[node name="Hedgehog_Card_Container2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="1" unique_id=149900210 instance=ExtResource("4_s8ive")]
+visible = false
 layout_mode = 2
 
-[node name="Base_Card_Container3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="2" unique_id=529812741 instance=ExtResource("4_s8ive")]
+[node name="Hedgehog_Card_Container3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="2" unique_id=530779499 instance=ExtResource("4_s8ive")]
+visible = false
 layout_mode = 2
 
-[node name="Base_Card_Container4" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="3" unique_id=1890265780 instance=ExtResource("4_s8ive")]
+[node name="Hedgehog_Card_Container4" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="3" unique_id=2040237530 instance=ExtResource("4_s8ive")]
+visible = false
+layout_mode = 2
+
+[node name="Bee_Card_Container" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="4" unique_id=1196718677 instance=ExtResource("4_pyl6q")]
+visible = false
+layout_mode = 2
+
+[node name="Bee_Card_Container2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="5" unique_id=424099465 instance=ExtResource("4_pyl6q")]
+visible = false
+layout_mode = 2
+
+[node name="Bee_Card_Container3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="6" unique_id=1868413248 instance=ExtResource("4_pyl6q")]
+visible = false
+layout_mode = 2
+
+[node name="Bee_Card_Container4" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="7" unique_id=219641829 instance=ExtResource("4_pyl6q")]
+visible = false
 layout_mode = 2
 
 [node name="StumpButton" type="Button" parent="MarginContainer/VBoxContainer/PersonsContainer" index="2" unique_id=2014996221]
