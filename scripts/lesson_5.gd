@@ -7,21 +7,19 @@ extends Control
 @onready var ushastic: Node2D = $MarginContainer/VBoxContainer/PersonsContainer/UshasticContainer/Ushastic
 @onready var persons_container: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer
 @onready var cards_container_h_box: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox
+@onready var sfx_player: AudioStreamPlayer = $SfxPlayer
 
 # ⭐ ССЫЛКИ НА СЦЕНЫ КАРТОЧЕК
 const HEDGEHOG_SCENE = preload("res://scenes/hedgehogCard.tscn")
 const BEE_SCENE = preload("res://scenes/bee_card.tscn")
 
 func _ready() -> void:
-	# Прячем игровые элементы при старте
 	cards_container_v_box.hide()
 	stump_button.hide()
 	
-	# ⭐ ОЧИЩАЕМ КОНТЕЙНЕР ОТ КАРТОЧЕК (на всякий случай)
 	for card in cards_container_h_box.get_children():
 		card.queue_free()
 	
-	# Подключаем нажатие на кнопку START
 	start_buttom.pressed.connect(_on_start_button_pressed)
 
 func _on_start_button_pressed():
@@ -29,41 +27,114 @@ func _on_start_button_pressed():
 	
 	# 1. Приветствие
 	await play_voice("greetingRu.mp3")
-	await pause_between_replica() # ⭐ ПАУЗА 1 СЕК
+	await pause_between_replica()
 	
-	# 2. Плавно уменьшаем Ушастика до 0.3
+	# 2. Уменьшаем Ушастика
 	var tween = create_tween()
 	tween.tween_property(ushastic, "scale", Vector2(0.3, 0.3), 0.5)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		
-	# Делаем контейнер с карточками прозрачным (место сохраняется)
 	cards_container_v_box.show()
 	cards_container_v_box.modulate.a = 0.0
 	
-	# 3. Показываем ТОЛЬКО пенек
 	stump_button.show()
-	await pause_between_replica() # ⭐ ПАУЗА 1 СЕК
+	await pause_between_replica()
 	
-	# 4. Реплика: "Смотри на пенек"
+	# 3. Смотри на пенек
 	await play_voice("watchStumpRu.mp3")
-	await pause_between_replica() # ⭐ ПАУЗА 1 СЕК
+	await pause_between_replica()
 	
-	# 5. Реплика: "Один удар"
+	# 4. Один удар
 	await play_voice("oneKnockRu.mp3")
-	# (Здесь можно добавить паузу, если дальше будет какое-то действие)
-	# await pause_between_replica() 
+	
+	# ⭐ 5. ЖДЕМ ОДИН УДАР
+	print("Ждем нажатия на пенек для Ежика...")
+	var pulse_tween = create_tween().set_loops(3)
+	pulse_tween.tween_property(stump_button, "scale", Vector2(1.1, 1.1), 0.4)
+	pulse_tween.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.4)
+	
+	await stump_button.pressed 
+	pulse_tween.kill()
+	stump_button.scale = Vector2(1.0, 1.0)
+	
+	# Анимация и звук для первого удара
+	_animate_knock()
+	_play_sound("res://assets/sounds/lesson3/da.mp3")
+	
+	# Показываем карточку Ежика
+	cards_container_v_box.modulate.a = 1.0 
+	show_cards(["hedgehog"]) 
+	await get_tree().create_timer(1.5).timeout
+	
+	# ⭐ 6. РЕПЛИКА: ДВА УДАРА
+	await play_voice("twoKnockRu.mp3")
+	print("Ждем два быстрых удара по пеньку для Пчелок...")
+	
+	# Запускаем пульсацию снова
+	var pulse_tween_2 = create_tween().set_loops(3)
+	pulse_tween_2.tween_property(stump_button, "scale", Vector2(1.1, 1.1), 0.4)
+	pulse_tween_2.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.4)
+	
+	# ⭐ ЖДЕМ ДВА БЫСТРЫХ УДАРА
+	await _wait_for_double_knock()
+	pulse_tween_2.kill()
+	stump_button.scale = Vector2(1.0, 1.0)
+	
+	# ⭐ 7. ПОКАЗЫВАЕМ КАРТОЧКУ ПЧЕЛКИ
+	show_cards(["bee"]) 
+	await get_tree().create_timer(2.0).timeout
 
-# ⭐ НОВАЯ ФУНКЦИЯ: Пауза между репликами
+# ⭐ НОВАЯ ФУНКЦИЯ: Ждет два быстрых удара (в течение 0.6 сек)
+# ⭐ НОВАЯ ФУНКЦИЯ: Ждет два быстрых удара (в течение 0.6 сек)
+func _wait_for_double_knock():
+	var first_tap_time = -1.0
+	
+	while true:
+		# Ждем нажатия
+		await stump_button.pressed
+		
+		# Анимация удара (визуальный отклик на пеньке есть всегда)
+		_animate_knock()
+		
+		var current_time = Time.get_ticks_msec() / 1000.0
+		
+		if first_tap_time == -1.0:
+			# Это первый удар
+			first_tap_time = current_time
+			# ⭐ УБРАЛИ ЗВУК da.mp3 ОТСЮДА, чтобы он не накладывался
+			
+		else:
+			# Проверяем, успел ли ребенок стукнуть второй раз
+			if current_time - first_tap_time <= 0.6: 
+				# УСПЕХ! Два быстрых удара. Играем ТОЛЬКО "Така"
+				_play_sound("res://assets/sounds/lesson3/taka.mp3") 
+				return 
+			else:
+				# Если ребенок стукнул слишком поздно, считаем это новым первым ударом.
+				first_tap_time = current_time
+				# (Здесь мы тоже не играем da, чтобы не сбивать ритм)
+
+# ⭐ Вспомогательная функция для анимации пенька
+func _animate_knock():
+	var squash = create_tween()
+	squash.tween_property(stump_button, "scale", Vector2(1.2, 0.8), 0.1)
+	squash.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.2)
+
+# ⭐ Вспомогательная функция для звука
+func _play_sound(path: String):
+	if ResourceLoader.exists(path):
+		sfx_player.stream = load(path)
+		sfx_player.play()
+
+# ⭐ ФУНКЦИЯ: Пауза между репликами
 func pause_between_replica():
 	await get_tree().create_timer(1.0).timeout
 
 # ⭐ ФУНКЦИЯ: Создает и показывает карточки по массиву
 func show_cards(sequence: Array):
-	# 1. Очищаем старые карточки (если они были)
 	for card in cards_container_h_box.get_children():
 		card.queue_free()
 		
-	# 2. Создаем новые карточки
 	for card_type in sequence:
 		var new_card
 		if card_type == "hedgehog":

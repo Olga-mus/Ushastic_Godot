@@ -121,15 +121,15 @@ layout_mode = 2
 visible = false
 layout_mode = 2
 
-[node name="Bee_Card_Container" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="4" unique_id=1196718677 instance=ExtResource("4_pyl6q")]
+[node name="Bee_Card_Container3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="4" unique_id=1868413248 instance=ExtResource("4_pyl6q")]
 visible = false
 layout_mode = 2
 
-[node name="Bee_Card_Container2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="5" unique_id=424099465 instance=ExtResource("4_pyl6q")]
+[node name="Bee_Card_Container" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="5" unique_id=1196718677 instance=ExtResource("4_pyl6q")]
 visible = false
 layout_mode = 2
 
-[node name="Bee_Card_Container3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="6" unique_id=1868413248 instance=ExtResource("4_pyl6q")]
+[node name="Bee_Card_Container2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="6" unique_id=424099465 instance=ExtResource("4_pyl6q")]
 visible = false
 layout_mode = 2
 
