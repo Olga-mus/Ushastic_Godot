@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://cp6gfv476nw74" path="res://scenes/hedgehogCard.tscn" id="4_s8ive"]
 [ext_resource type="PackedScene" uid="uid://bof44is4ur360" path="res://scenes/stump.tscn" id="6_3i58s"]
 [ext_resource type="AudioStream" uid="uid://dv05wdwmpjeao" path="res://assets/sounds/lesson5/greetingRu.mp3" id="6_pyl6q"]
+[ext_resource type="Script" uid="uid://bqa4uscj1dmy7" path="res://scripts/finger.gd" id="6_rfis6"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pyl6q"]
 bg_color = Color(0.8552634, 0.6091828, 0.31056246, 1)
@@ -143,21 +144,24 @@ layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_styles/normal = SubResource("StyleBoxFlat_3po83")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_3po83")
+theme_override_styles/hover = SubResource("StyleBoxFlat_3po83")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_x63s8")
 
 [node name="Stump" parent="MarginContainer/VBoxContainer/PersonsContainer/StumpButton" index="0" unique_id=2082325934 instance=ExtResource("6_3i58s")]
 position = Vector2(195, 186)
 scale = Vector2(1.1, 1.1)
 
-[node name="Control" type="Control" parent="MarginContainer/VBoxContainer/PersonsContainer/StumpButton" index="1" unique_id=1013896444]
+[node name="Finger" type="Control" parent="MarginContainer/VBoxContainer/PersonsContainer/StumpButton" index="1" unique_id=1013896444]
 custom_minimum_size = Vector2(100, 109)
 anchors_preset = 0
 offset_left = 175.0
 offset_top = -69.0
 offset_right = 275.0
 offset_bottom = 40.0
+script = ExtResource("6_rfis6")
 
-[node name="TextureRect" type="TextureRect" parent="MarginContainer/VBoxContainer/PersonsContainer/StumpButton/Control" index="0" unique_id=1282842807]
+[node name="TextureRect" type="TextureRect" parent="MarginContainer/VBoxContainer/PersonsContainer/StumpButton/Finger" index="0" unique_id=1282842807]
 custom_minimum_size = Vector2(100, 109)
 layout_mode = 0
 offset_right = 40.0
@@ -167,6 +171,7 @@ texture = ExtResource("4_3i58s")
 [node name="CustomButtom" parent="MarginContainer" parent_id_path=PackedInt32Array(1191065956) index="1" unique_id=922711477]
 theme_override_styles/pressed = SubResource("StyleBoxFlat_rfis6")
 theme_override_styles/hover = SubResource("StyleBoxFlat_rfis6")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_rfis6")
 
 [node name="VoicePlayer" type="AudioStreamPlayer" parent="." index="5" unique_id=1056645520]
 stream = ExtResource("6_pyl6q")

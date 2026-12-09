@@ -8,10 +8,17 @@ extends Control
 @onready var persons_container: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer
 @onready var cards_container_h_box: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox
 @onready var sfx_player: AudioStreamPlayer = $SfxPlayer
+@onready var finger: Control = $MarginContainer/VBoxContainer/PersonsContainer/StumpButton/Finger
 
 # ⭐ ССЫЛКИ НА СЦЕНЫ КАРТОЧЕК
 const HEDGEHOG_SCENE = preload("res://scenes/hedgehogCard.tscn")
 const BEE_SCENE = preload("res://scenes/bee_card.tscn")
+
+var _is_double_tap: bool = false
+
+# ⭐ ПЕРЕМЕННЫЕ ДЛЯ ДВОЙНОГО УДАРА
+var _first_tap_time: float = -1.0
+var _double_tap_watchdog_active: bool = false
 
 func _ready() -> void:
 	cards_container_v_box.hide()
@@ -47,21 +54,16 @@ func _on_start_button_pressed():
 	# 4. Один удар
 	await play_voice("oneKnockRu.mp3")
 	
-	# ⭐ 5. ЖДЕМ ОДИН УДАР
-	print("Ждем нажатия на пенек для Ежика...")
+	# ⭐ 5. ЖДЕМ ОДИН МЕДЛЕННЫЙ УДАР
+	print("Ждем ОДИН медленный удар по пеньку для Ежика...")
 	var pulse_tween = create_tween().set_loops(3)
 	pulse_tween.tween_property(stump_button, "scale", Vector2(1.1, 1.1), 0.4)
 	pulse_tween.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.4)
 	
-	await stump_button.pressed 
+	await _wait_for_single_knock()
 	pulse_tween.kill()
 	stump_button.scale = Vector2(1.0, 1.0)
 	
-	# Анимация и звук для первого удара
-	_animate_knock()
-	_play_sound("res://assets/sounds/lesson3/da.mp3")
-	
-	# Показываем карточку Ежика
 	cards_container_v_box.modulate.a = 1.0 
 	show_cards(["hedgehog"]) 
 	await get_tree().create_timer(1.5).timeout
@@ -70,67 +72,124 @@ func _on_start_button_pressed():
 	await play_voice("twoKnockRu.mp3")
 	print("Ждем два быстрых удара по пеньку для Пчелок...")
 	
-	# Запускаем пульсацию снова
 	var pulse_tween_2 = create_tween().set_loops(3)
 	pulse_tween_2.tween_property(stump_button, "scale", Vector2(1.1, 1.1), 0.4)
 	pulse_tween_2.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.4)
 	
-	# ⭐ ЖДЕМ ДВА БЫСТРЫХ УДАРА
+	# ⭐ 7. ЖДЕМ ДВА БЫСТРЫХ УДАРА
 	await _wait_for_double_knock()
 	pulse_tween_2.kill()
 	stump_button.scale = Vector2(1.0, 1.0)
 	
-	# ⭐ 7. ПОКАЗЫВАЕМ КАРТОЧКУ ПЧЕЛКИ
+	# ⭐ 8. ПОКАЗЫВАЕМ КАРТОЧКУ ПЧЕЛКИ
 	show_cards(["bee"]) 
 	await get_tree().create_timer(2.0).timeout
 
-# ⭐ НОВАЯ ФУНКЦИЯ: Ждет два быстрых удара (в течение 0.6 сек)
-# ⭐ НОВАЯ ФУНКЦИЯ: Ждет два быстрых удара (в течение 0.6 сек)
+# ============================================================
+# ⭐ ЛОГИКА ПЕНЬКА
+# ============================================================
+
+# ⭐ ФУНКЦИЯ: Ждет ОДИН удар
+func _wait_for_single_knock():
+	while true:
+		await stump_button.pressed
+		_animate_knock()
+		
+		_is_double_tap = false
+		stump_button.pressed.connect(_on_temp_second_tap)
+		
+		# Ждем 0.6 сек, чтобы понять, будет ли второй удар
+		await get_tree().create_timer(0.6).timeout
+		
+		stump_button.pressed.disconnect(_on_temp_second_tap)
+		
+		if _is_double_tap:
+			print("Ой, слишком быстро! Нам нужен один удар.")
+			# ⭐ ПАУЗА 1 СЕК ПЕРЕД ПОДСКАЗКОЙ
+			await get_tree().create_timer(1.0).timeout
+			finger.show_single_knock() 
+		else:
+			finger.hide_hint()
+			# ⭐ ПАУЗА 1 СЕК ПЕРЕД ЗВУКОМ
+			await get_tree().create_timer(1.0).timeout
+			_play_sound("res://assets/sounds/lesson3/da.mp3")
+			return
+
+# ⭐ ФУНКЦИЯ: Ждет ДВА быстрых удара
 func _wait_for_double_knock():
-	var first_tap_time = -1.0
+	_first_tap_time = -1.0
+	_double_tap_watchdog_active = false
+	finger.hide_hint()
 	
 	while true:
-		# Ждем нажатия
 		await stump_button.pressed
-		
-		# Анимация удара (визуальный отклик на пеньке есть всегда)
 		_animate_knock()
 		
 		var current_time = Time.get_ticks_msec() / 1000.0
 		
-		if first_tap_time == -1.0:
+		if _first_tap_time == -1.0:
 			# Это первый удар
-			first_tap_time = current_time
-			# ⭐ УБРАЛИ ЗВУК da.mp3 ОТСЮДА, чтобы он не накладывался
-			
+			_first_tap_time = current_time
+			_double_tap_watchdog_active = true
+			_double_tap_timeout(current_time) # Запускаем следящий таймер
 		else:
-			# Проверяем, успел ли ребенок стукнуть второй раз
-			if current_time - first_tap_time <= 0.6: 
-				# УСПЕХ! Два быстрых удара. Играем ТОЛЬКО "Така"
+			# Это второй удар
+			if current_time - _first_tap_time <= 0.6: 
+				# ✅ УСПЕХ! Два удара были быстрыми
+				_first_tap_time = -1.0
+				_double_tap_watchdog_active = false
+				finger.hide_hint()
+				
+				# ⭐ ПАУЗА 1 СЕК ПЕРЕД ЗВУКОМ
+				await get_tree().create_timer(1.0).timeout
 				_play_sound("res://assets/sounds/lesson3/taka.mp3") 
 				return 
 			else:
-				# Если ребенок стукнул слишком поздно, считаем это новым первым ударом.
-				first_tap_time = current_time
-				# (Здесь мы тоже не играем da, чтобы не сбивать ритм)
+				# Ребенок стукнул слишком поздно. Считаем это новым первым ударом
+				_first_tap_time = current_time
+				_double_tap_watchdog_active = true
+				_double_tap_timeout(current_time)
 
-# ⭐ Вспомогательная функция для анимации пенька
+# ⭐ Таймер, который проверяет, не забыл ли ребенок стукнуть второй раз
+func _double_tap_timeout(tap_time: float):
+	await get_tree().create_timer(0.6).timeout
+	
+	# Если таймер активен и время первого удара не изменилось (т.е. второго удара не было)
+	if _double_tap_watchdog_active and _first_tap_time == tap_time:
+		_double_tap_watchdog_active = false
+		_first_tap_time = -1.0 
+		print("Слишком медленно! Нужно два удара.")
+		
+		# ⭐ ПАУЗА 1 СЕК ПЕРЕД ПОДСКАЗКОЙ
+		await get_tree().create_timer(1.0).timeout
+		finger.show_double_knock()
+
+# ============================================================
+# ⭐ ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+# ============================================================
+
+func _on_temp_second_tap():
+	_is_double_tap = true
+
+# Анимация сжатия пенька при ударе
 func _animate_knock():
 	var squash = create_tween()
 	squash.tween_property(stump_button, "scale", Vector2(1.2, 0.8), 0.1)
 	squash.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.2)
 
-# ⭐ Вспомогательная функция для звука
+# Проигрывание звука
 func _play_sound(path: String):
 	if ResourceLoader.exists(path):
 		sfx_player.stream = load(path)
 		sfx_player.play()
+	else:
+		print("⚠️ Звук не найден: ", path)
 
-# ⭐ ФУНКЦИЯ: Пауза между репликами
+# Пауза между репликами Ушастика
 func pause_between_replica():
 	await get_tree().create_timer(1.0).timeout
 
-# ⭐ ФУНКЦИЯ: Создает и показывает карточки по массиву
+# Показ карточек (создание)
 func show_cards(sequence: Array):
 	for card in cards_container_h_box.get_children():
 		card.queue_free()
@@ -145,7 +204,7 @@ func show_cards(sequence: Array):
 		if new_card:
 			cards_container_h_box.add_child(new_card)
 
-# Воспроизводит голос Ушастика и ждет окончания
+# Воспроизведение голоса
 func play_voice(file_name: String):
 	var path = "res://assets/sounds/lesson5/" + file_name
 	if ResourceLoader.exists(path):
@@ -155,7 +214,6 @@ func play_voice(file_name: String):
 	else:
 		print("⚠️ ВНИМАНИЕ: Звук не найден: ", path)
 	
-# Воспроизводит голос Ушастика из 1 урока
 func play_voice_1(file_name: String):
 	var path = "res://assets/sounds/lesson1/" + file_name
 	if ResourceLoader.exists(path):
