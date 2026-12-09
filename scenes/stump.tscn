@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://bof44is4ur360"]
+
+[ext_resource type="Texture2D" uid="uid://d1pwlkk2kbsti" path="res://assets/stump/stump.png" id="1_oagjv"]
+[ext_resource type="Texture2D" uid="uid://cxot8qrkb3e08" path="res://assets/stump/earth.png" id="1_r3rn1"]
+
+[node name="Stump" type="Node2D" unique_id=2082325934]
+
+[node name="Earht" type="Sprite2D" parent="." unique_id=2032011796]
+position = Vector2(0, 70)
+scale = Vector2(0.6429937, 0.7)
+texture = ExtResource("1_r3rn1")
+
+[node name="StumpBody" type="Sprite2D" parent="." unique_id=844939195]
+scale = Vector2(0.3, 0.3)
+texture = ExtResource("1_oagjv")
