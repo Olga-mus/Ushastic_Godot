@@ -1,14 +1,16 @@
 extends Control
 
 @onready var cards_container_v_box: VBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox
-@onready var stump_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/StumpButton
 @onready var start_buttom: Button = $MarginContainer/CustomButtom
 @onready var voice_player: AudioStreamPlayer = $VoicePlayer
 @onready var ushastic: Node2D = $MarginContainer/VBoxContainer/PersonsContainer/UshasticContainer/Ushastic
 @onready var persons_container: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer
 @onready var cards_container_h_box: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox
 @onready var sfx_player: AudioStreamPlayer = $SfxPlayer
-@onready var finger: Control = $MarginContainer/VBoxContainer/PersonsContainer/StumpButton/Finger
+@onready var stump_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/StumpButton
+@onready var finger: Control = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/StumpButton/Finger
+@onready var spacer: Control = $MarginContainer/VBoxContainer/PersonsContainer/Spacer
+
 
 # ⭐ ССЫЛКИ НА СЦЕНЫ КАРТОЧЕК
 const HEDGEHOG_SCENE = preload("res://scenes/hedgehogCard.tscn")
@@ -17,10 +19,15 @@ const BEE_SCENE = preload("res://scenes/bee_card.tscn")
 var _is_double_tap: bool = false
 var _first_tap_time: float = -1.0
 var _double_tap_watchdog_active: bool = false
+var _stump_pulse_tween: Tween 
 
 func _ready() -> void:
 	cards_container_v_box.hide()
 	stump_button.hide()
+	
+	# ⭐ Прячем Spacer при старте и задаем ему ширину 200
+	spacer.hide()
+	spacer.custom_minimum_size.x = 200
 	
 	for card in cards_container_h_box.get_children():
 		card.queue_free()
@@ -34,16 +41,20 @@ func _on_start_button_pressed():
 	await play_voice("greetingRu.mp3")
 	await pause_between_replica()
 	
-	# 2. Уменьшаем Ушастика и показываем пенек (но он всё еще заблокирован)
+	# 2. Уменьшаем Ушастика
 	var tween = create_tween()
-	tween.tween_property(ushastic, "scale", Vector2(0.3, 0.3), 0.5)\
+	tween.tween_property(ushastic, "scale", Vector2(0.7, 0.7), 0.5)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	
+	# ⭐ ЖДЕМ, ПОКА УШАСТИК УМЕНЬШИТСЯ, И ПОКАЗЫВАЕМ SPACER
+	await tween.finished
+	spacer.show()
 		
 	cards_container_v_box.show()
-	cards_container_v_box.modulate.a = 0.0
+	cards_container_h_box.modulate.a = 0.0 #невидим
 	
 	stump_button.show()
-	_set_stump_locked(true) # ⭐ Блокируем перед репликами
+	_set_stump_locked(true)
 	await pause_between_replica()
 	
 	# 3. Смотри на пенек
@@ -55,41 +66,34 @@ func _on_start_button_pressed():
 	
 	# ⭐ 5. ЖДЕМ ОДИН МЕДЛЕННЫЙ УДАР
 	print("Ждем ОДИН медленный удар по пеньку для Ежика...")
-	
-	# Начинаем пульсацию (она сработает, когда пенек разблокируется)
-	var pulse_tween = create_tween().set_loops(3)
-	pulse_tween.tween_property(stump_button, "scale", Vector2(1.1, 1.1), 0.4)
-	pulse_tween.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.4)
-	
-	_set_stump_locked(false) # ⭐ РАЗБЛОКИРУЕМ ПЕРЕД УДАРОМ
+	_start_stump_pulse()
+	_set_stump_locked(false)
 	await _wait_for_single_knock()
 	
-	pulse_tween.kill()
-	stump_button.scale = Vector2(1.0, 1.0)
-	
-	# Показываем карточку (пенек блокируется внутри функции)
-	cards_container_v_box.modulate.a = 1.0 
+	# Показываем карточку
+	cards_container_h_box.modulate.a = 1.0 
 	show_cards(["hedgehog"]) 
 	await get_tree().create_timer(1.5).timeout
+	
+	# ⭐ СКРЫВАЕМ КАРТОЧКУ ЕЖИКА
+	cards_container_h_box.modulate.a = 0.0
 	
 	# ⭐ 6. РЕПЛИКА: ДВА УДАРА
 	await play_voice("twoKnockRu.mp3")
 	print("Ждем два быстрых удара по пеньку для Пчелок...")
 	
-	var pulse_tween_2 = create_tween().set_loops(3)
-	pulse_tween_2.tween_property(stump_button, "scale", Vector2(1.1, 1.1), 0.4)
-	pulse_tween_2.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.4)
-	
-	# ⭐ 7. ЖДЕМ ДВА БЫСТРЫХ УДАРА
-	_set_stump_locked(false) # ⭐ РАЗБЛОКИРУЕМ ПЕРЕД УДАРОМ
+	# Запускаем пульсацию снова
+	_start_stump_pulse()
+	_set_stump_locked(false)
 	await _wait_for_double_knock()
 	
-	pulse_tween_2.kill()
-	stump_button.scale = Vector2(1.0, 1.0)
-	
-	# ⭐ 8. ПОКАЗЫВАЕМ КАРТОЧКУ ПЧЕЛКИ
+	# ⭐ 7. ПОКАЗЫВАЕМ КАРТОЧКУ ПЧЕЛКИ
+	cards_container_h_box.modulate.a = 1.0 
 	show_cards(["bee"]) 
 	await get_tree().create_timer(2.0).timeout
+	
+	# ⭐ СКРЫВАЕМ КАРТОЧКУ ПЧЕЛКИ
+	cards_container_h_box.modulate.a = 0.0
 
 # ============================================================
 # ⭐ ЛОГИКА ПЕНЬКА
@@ -99,11 +103,26 @@ func _on_start_button_pressed():
 func _set_stump_locked(is_locked: bool):
 	stump_button.disabled = is_locked
 	if is_locked:
-		stump_button.modulate = Color(0.5, 0.5, 0.5, 1.0) # Серый цвет
+		stump_button.modulate = Color(0.5, 0.5, 0.5, 1.0) # Серый
+		_stop_stump_pulse() # ⭐ Останавливаем пульсацию, если заблокировали
 	else:
-		stump_button.modulate = Color(1, 1, 1, 1)       # Обычный цвет
+		stump_button.modulate = Color(1, 1, 1, 1) # Обычный
 
-# ⭐ ФУНКЦИЯ: Ждет ОДИН удар
+# ⭐ ФУНКЦИЯ: Плавная бесконечная пульсация
+func _start_stump_pulse():
+	_stop_stump_pulse() # Убиваем старую, если была
+	_stump_pulse_tween = create_tween().set_loops(0) # 0 = бесконечно
+	_stump_pulse_tween.tween_property(stump_button, "scale", Vector2(1.08, 1.08), 0.6)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_stump_pulse_tween.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.6)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+# ⭐ ФУНКЦИЯ: Остановка пульсации
+func _stop_stump_pulse():
+	if _stump_pulse_tween and _stump_pulse_tween.is_valid():
+		_stump_pulse_tween.kill()
+	stump_button.scale = Vector2(1.0, 1.0)
+
 # ⭐ ФУНКЦИЯ: Ждет ОДИН удар
 func _wait_for_single_knock():
 	while true:
@@ -118,7 +137,7 @@ func _wait_for_single_knock():
 		
 		stump_button.pressed.disconnect(_on_temp_second_tap)
 		
-		# ⭐ ТЕПЕРЬ БЛОКИРУЕМ ЗДЕСЬ (после того как проверили на двойной клик)
+		# ⭐ ТЕПЕРЬ БЛОКИРУЕМ ЗДЕСЬ (после проверки на двойной клик)
 		_set_stump_locked(true) 
 		
 		if _is_double_tap:
@@ -127,12 +146,17 @@ func _wait_for_single_knock():
 			finger.show_single_knock() 
 			await get_tree().create_timer(1.5).timeout 
 			_set_stump_locked(false) # Разблокируем для новой попытки
+			_start_stump_pulse()     # Возобновляем пульсацию
 		else:
 			finger.hide_hint()
 			await get_tree().create_timer(1.0).timeout
 			_play_sound("res://assets/sounds/lesson3/da.mp3")
 			return
-			
+
+# ⭐ Вспомогательная функция для фиксации второго нажатия
+func _on_temp_second_tap():
+	_is_double_tap = true
+	_animate_knock() # Анимация, чтобы ребенок видел, что клик засчитан
 
 # ⭐ ФУНКЦИЯ: Ждет ДВА быстрых удара
 func _wait_for_double_knock():
@@ -154,8 +178,8 @@ func _wait_for_double_knock():
 		else:
 			# Это второй удар
 			if current_time - _first_tap_time <= 0.6: 
-				# ✅ УСПЕХ! Два удара были быстрыми
-				_set_stump_locked(true) # ⭐ Блокируем после успеха
+				# ✅ УСПЕХ!
+				_set_stump_locked(true) # Блокируем
 				_first_tap_time = -1.0
 				_double_tap_watchdog_active = false
 				finger.hide_hint()
@@ -164,7 +188,7 @@ func _wait_for_double_knock():
 				_play_sound("res://assets/sounds/lesson3/taka.mp3") 
 				return 
 			else:
-				# Ребенок стукнул слишком поздно. Считаем это новым первым ударом
+				# Слишком поздно. Считаем это новым первым ударом
 				_first_tap_time = current_time
 				_double_tap_watchdog_active = true
 				_double_tap_timeout(current_time)
@@ -178,20 +202,16 @@ func _double_tap_timeout(tap_time: float):
 		_first_tap_time = -1.0 
 		print("Слишком медленно! Нужно два удара.")
 		
-		_set_stump_locked(true) # ⭐ Блокируем на время подсказки
+		_set_stump_locked(true) # Блокируем на время подсказки
 		await get_tree().create_timer(1.0).timeout
 		finger.show_double_knock()
 		await get_tree().create_timer(1.5).timeout
-		_set_stump_locked(false) # ⭐ Разблокируем для новой попытки
+		_set_stump_locked(false) # Разблокируем для новой попытки
+		_start_stump_pulse()     # Возобновляем пульсацию
 
 # ============================================================
 # ⭐ ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 # ============================================================
-
-# ⭐ Вспомогательная функция для фиксации второго нажатия
-func _on_temp_second_tap():
-	_is_double_tap = true
-	_animate_knock() # ⭐ Добавили анимацию, чтобы ребенок видел, что второй клик засчитан
 
 func _animate_knock():
 	var squash = create_tween()
