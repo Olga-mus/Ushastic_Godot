@@ -32,7 +32,10 @@ func _ready() -> void:
 	for card in cards_container_h_box.get_children():
 		card.queue_free()
 	
-	start_buttom.pressed.connect(_on_start_button_pressed)
+	# ⭐ CONNECT_ONE_SHOT — обработчик отсоединится после первого нажатия.
+	# Тогда клик по "Задание" внутри _on_start_button_pressed
+	# будет только разрешать await, но НЕ перезапускать функцию.
+	start_buttom.pressed.connect(_on_start_button_pressed, CONNECT_ONE_SHOT)
 
 func _on_start_button_pressed():
 	start_buttom.hide()
@@ -97,7 +100,17 @@ func _on_start_button_pressed():
 	await pause_between_replica()
 	
 	# ============================================================
-	# ⭐ 8. ЭТАП С ДВУМЯ КАРТОЧКАМИ
+	# ⭐ 8. СНОВА ПОКАЗЫВАЕМ КНОПКУ С ТЕКСТОМ "Задание"
+	# ============================================================
+	start_buttom.text = "Задание"
+	start_buttom.show()
+	print("Ждём нажатия кнопки 'Задание'...")
+	await start_buttom.pressed
+	start_buttom.hide()
+	await get_tree().create_timer(0.3).timeout
+	
+	# ============================================================
+	# ⭐ 9. ЭТАП С ДВУМЯ КАРТОЧКАМИ
 	# ============================================================
 	await play_voice("2cardRu.mp3")
 	print("Ушастик говорит про 2 карточки. Выбираем случайную комбинацию...")
@@ -116,37 +129,12 @@ func _on_start_button_pressed():
 	await _run_tap_check_stage(chosen_combo_2)
 	
 	# Карточки НЕ убираем — они остаются висеть
-	await pause_between_replica()
-	
-	# ============================================================
-	# ⭐ 9. ЭТАП С ТРЕМЯ КАРТОЧКАМИ
-	# ============================================================
-	await play_voice("3cardRu.mp3")
-	print("Ушастик говорит про 3 карточки. Выбираем случайную комбинацию...")
-	
-	# Все возможные комбинации из трёх карточек (2^3 = 8 вариантов)
-	var combinations_3 = [
-		["hedgehog", "hedgehog", "hedgehog"],
-		["hedgehog", "hedgehog", "bee"],
-		["hedgehog", "bee", "hedgehog"],
-		["hedgehog", "bee", "bee"],
-		["bee", "hedgehog", "hedgehog"],
-		["bee", "hedgehog", "bee"],
-		["bee", "bee", "hedgehog"],
-		["bee", "bee", "bee"]
-	]
-	var chosen_combo_3 = combinations_3.pick_random()
-	print("Выбрана комбинация (3): ", chosen_combo_3)
-	
-	# Показываем, озвучиваем и проверяем протапывание
-	await _run_tap_check_stage(chosen_combo_3)
-	
-	# Карточки НЕ убираем — они остаются висеть
+	# ⭐ Этап с 3 карточками добавим позже
 
 
 # ============================================================
 # ⭐ УНИВЕРСАЛЬНЫЙ ЭТАП: ПОКАЗ + ОЗВУЧКА + ПРОВЕРКА ПРОТАПЫВАНИЯ
-# Работает для любого количества карточек (2, 3, ...)
+# Работает для любого количества карточек
 # ============================================================
 func _run_tap_check_stage(chosen_combo: Array):
 	# Показываем карточки
@@ -187,8 +175,6 @@ func _run_tap_check_stage(chosen_combo: Array):
 			
 			# Палец показывает нужный ритм по карточкам.
 			# hide_at_end = false → палец НЕ исчезает между карточками.
-			# Ждём окончания именно этой анимации, а не таймер — следующая
-			# карточка стартует сразу, без паузы.
 			for expected in chosen_combo:
 				if expected == "hedgehog":
 					finger.show_single_knock(false)
@@ -364,7 +350,6 @@ func _on_sequence_second_tap():
 	_animate_knock()
 
 # Проверяет всю последовательность. Возвращает true, если всё протапано верно.
-# Работает для любого количества карточек.
 func _wait_for_card_sequence(sequence: Array) -> bool:
 	finger.hide_hint()
 	for expected in sequence:
