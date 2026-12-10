@@ -11,7 +11,6 @@ extends Control
 @onready var finger: Control = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/StumpButton/Finger
 @onready var spacer: Control = $MarginContainer/VBoxContainer/PersonsContainer/Spacer
 
-
 # ⭐ ССЫЛКИ НА СЦЕНЫ КАРТОЧЕК
 const HEDGEHOG_SCENE = preload("res://scenes/hedgehogCard.tscn")
 const BEE_SCENE = preload("res://scenes/bee_card.tscn")
@@ -97,46 +96,78 @@ func _on_start_button_pressed():
 	cards_container_h_box.modulate.a = 0.0
 	await pause_between_replica()
 	
-	# ⭐ 8. НОВЫЙ ЭТАП: РЕПЛИКА "2 КАРТОЧКИ"
+	# ============================================================
+	# ⭐ 8. ЭТАП С ДВУМЯ КАРТОЧКАМИ
+	# ============================================================
 	await play_voice("2cardRu.mp3")
 	print("Ушастик говорит про 2 карточки. Выбираем случайную комбинацию...")
 	
-	# Создаём массив всех возможных комбинаций (по 2 карточки)
-	var combinations = [
+	# Все возможные комбинации из двух карточек
+	var combinations_2 = [
 		["hedgehog", "hedgehog"],
 		["hedgehog", "bee"],
 		["bee", "hedgehog"],
 		["bee", "bee"]
 	]
+	var chosen_combo_2 = combinations_2.pick_random()
+	print("Выбрана комбинация (2): ", chosen_combo_2)
 	
-	# Выбираем случайную комбинацию
-	var chosen_combo = combinations.pick_random()
-	print("Выбрана комбинация: ", chosen_combo)
+	# Показываем, озвучиваем и проверяем протапывание
+	await _run_tap_check_stage(chosen_combo_2)
 	
-	# Показываем две карточки
-	cards_container_h_box.modulate.a = 1.0 
-	show_cards(chosen_combo) 
+	# Карточки НЕ убираем — они остаются висеть
+	await pause_between_replica()
 	
-	# Озвучиваем последовательность (проигрываем два звука подряд)
-	if chosen_combo[0] == "hedgehog":
-		await play_voice("hedgehogRu.mp3")
-	else:
-		await play_voice("beeRu.mp3")
+	# ============================================================
+	# ⭐ 9. ЭТАП С ТРЕМЯ КАРТОЧКАМИ
+	# ============================================================
+	await play_voice("3cardRu.mp3")
+	print("Ушастик говорит про 3 карточки. Выбираем случайную комбинацию...")
 	
-	# Небольшая пауза между словами (0.2 сек), чтобы не сливалось
-	await get_tree().create_timer(0.2).timeout
+	# Все возможные комбинации из трёх карточек (2^3 = 8 вариантов)
+	var combinations_3 = [
+		["hedgehog", "hedgehog", "hedgehog"],
+		["hedgehog", "hedgehog", "bee"],
+		["hedgehog", "bee", "hedgehog"],
+		["hedgehog", "bee", "bee"],
+		["bee", "hedgehog", "hedgehog"],
+		["bee", "hedgehog", "bee"],
+		["bee", "bee", "hedgehog"],
+		["bee", "bee", "bee"]
+	]
+	var chosen_combo_3 = combinations_3.pick_random()
+	print("Выбрана комбинация (3): ", chosen_combo_3)
 	
-	if chosen_combo[1] == "hedgehog":
-		await play_voice("hedgehogRu.mp3")
-	else:
-		await play_voice("beeRu.mp3")
+	# Показываем, озвучиваем и проверяем протапывание
+	await _run_tap_check_stage(chosen_combo_3)
 	
-	# Даем время рассмотреть карточки
+	# Карточки НЕ убираем — они остаются висеть
+
+
+# ============================================================
+# ⭐ УНИВЕРСАЛЬНЫЙ ЭТАП: ПОКАЗ + ОЗВУЧКА + ПРОВЕРКА ПРОТАПЫВАНИЯ
+# Работает для любого количества карточек (2, 3, ...)
+# ============================================================
+func _run_tap_check_stage(chosen_combo: Array):
+	# Показываем карточки
+	cards_container_h_box.modulate.a = 1.0
+	show_cards(chosen_combo)
+	
+	# Озвучиваем последовательность карточек по одной с паузой 0.2с
+	for i in range(chosen_combo.size()):
+		if i > 0:
+			await get_tree().create_timer(0.2).timeout
+		if chosen_combo[i] == "hedgehog":
+			await play_voice("hedgehogRu.mp3")
+		else:
+			await play_voice("beeRu.mp3")
+	
+	# Даём время рассмотреть карточки
 	await get_tree().create_timer(1.5).timeout
 	
-	# ⭐ 9. ЖДЕМ, ЧТО РЕБЕНОК ПРОТАПАЕТ РИТМ ПО КАРТОЧКАМ
 	print("Теперь протапай ритм по карточкам!")
 	
+	# Цикл попыток: пока не протапает верно
 	while true:
 		_set_stump_locked(false)
 		_start_stump_pulse()
@@ -154,10 +185,10 @@ func _on_start_button_pressed():
 			print("Неверно, показываем нужный ритм...")
 			await get_tree().create_timer(0.5).timeout
 			
-			# ⭐ Палец показывает нужный ритм по карточкам.
-			#    hide_at_end = false → палец НЕ исчезает между карточками.
-			#    Ждём окончания именно этой анимации, а не таймер — следующая
-			#    карточка стартует сразу, без паузы.
+			# Палец показывает нужный ритм по карточкам.
+			# hide_at_end = false → палец НЕ исчезает между карточками.
+			# Ждём окончания именно этой анимации, а не таймер — следующая
+			# карточка стартует сразу, без паузы.
 			for expected in chosen_combo:
 				if expected == "hedgehog":
 					finger.show_single_knock(false)
@@ -168,37 +199,34 @@ func _on_start_button_pressed():
 			# Скрываем палец только после всей последовательности
 			finger.hide_hint()
 			await get_tree().create_timer(0.3).timeout
-	
-	# Карточки НЕ убираем — они остаются висеть
+
+
 # ============================================================
 # ⭐ ЛОГИКА ПЕНЬКА
 # ============================================================
 
-# ⭐ ФУНКЦИЯ: Блокирует или разблокирует пенек
 func _set_stump_locked(is_locked: bool):
 	stump_button.disabled = is_locked
 	if is_locked:
 		stump_button.modulate = Color(0.5, 0.5, 0.5, 1.0) # Серый
-		_stop_stump_pulse() # ⭐ Останавливаем пульсацию, если заблокировали
+		_stop_stump_pulse()
 	else:
 		stump_button.modulate = Color(1, 1, 1, 1) # Обычный
 
-# ⭐ ФУНКЦИЯ: Плавная бесконечная пульсация
 func _start_stump_pulse():
-	_stop_stump_pulse() # Убиваем старую, если была
-	_stump_pulse_tween = create_tween().set_loops(0) # 0 = бесконечно
+	_stop_stump_pulse()
+	_stump_pulse_tween = create_tween().set_loops(0)
 	_stump_pulse_tween.tween_property(stump_button, "scale", Vector2(1.08, 1.08), 0.6)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_stump_pulse_tween.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.6)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-# ⭐ ФУНКЦИЯ: Остановка пульсации
 func _stop_stump_pulse():
 	if _stump_pulse_tween and _stump_pulse_tween.is_valid():
 		_stump_pulse_tween.kill()
 	stump_button.scale = Vector2(1.0, 1.0)
 
-# ⭐ ФУНКЦИЯ: Ждет ОДИН удар (для этапа знакомства)
+# ⭐ Ждет ОДИН удар (для этапа знакомства)
 func _wait_for_single_knock():
 	while true:
 		await stump_button.pressed
@@ -207,12 +235,10 @@ func _wait_for_single_knock():
 		_is_double_tap = false
 		stump_button.pressed.connect(_on_temp_second_tap)
 		
-		# Ждем 0.6 сек, чтобы понять, будет ли второй удар
 		await get_tree().create_timer(0.6).timeout
 		
 		stump_button.pressed.disconnect(_on_temp_second_tap)
 		
-		# ⭐ ТЕПЕРЬ БЛОКИРУЕМ ЗДЕСЬ (после проверки на двойной клик)
 		_set_stump_locked(true) 
 		
 		if _is_double_tap:
@@ -220,20 +246,19 @@ func _wait_for_single_knock():
 			await get_tree().create_timer(1.0).timeout
 			finger.show_single_knock() 
 			await get_tree().create_timer(1.5).timeout 
-			_set_stump_locked(false) # Разблокируем для новой попытки
-			_start_stump_pulse()     # Возобновляем пульсацию
+			_set_stump_locked(false)
+			_start_stump_pulse()
 		else:
 			finger.hide_hint()
 			await get_tree().create_timer(1.0).timeout
 			_play_sound("res://assets/sounds/lesson3/da.mp3")
 			return
 
-# ⭐ Вспомогательная функция для фиксации второго нажатия
 func _on_temp_second_tap():
 	_is_double_tap = true
-	_animate_knock() # Анимация, чтобы ребенок видел, что клик засчитан
+	_animate_knock()
 
-# ⭐ ФУНКЦИЯ: Ждет ДВА быстрых удара (для этапа знакомства)
+# ⭐ Ждет ДВА быстрых удара (для этапа знакомства)
 func _wait_for_double_knock():
 	_first_tap_time = -1.0
 	_double_tap_watchdog_active = false
@@ -246,15 +271,12 @@ func _wait_for_double_knock():
 		var current_time = Time.get_ticks_msec() / 1000.0
 		
 		if _first_tap_time == -1.0:
-			# Это первый удар. НЕ БЛОКИРУЕМ, ждем второй!
 			_first_tap_time = current_time
 			_double_tap_watchdog_active = true
 			_double_tap_timeout(current_time) 
 		else:
-			# Это второй удар
 			if current_time - _first_tap_time <= 0.6: 
-				# ✅ УСПЕХ!
-				_set_stump_locked(true) # Блокируем
+				_set_stump_locked(true)
 				_first_tap_time = -1.0
 				_double_tap_watchdog_active = false
 				finger.hide_hint()
@@ -263,12 +285,10 @@ func _wait_for_double_knock():
 				_play_sound("res://assets/sounds/lesson3/taka.mp3") 
 				return 
 			else:
-				# Слишком поздно. Считаем это новым первым ударом
 				_first_tap_time = current_time
 				_double_tap_watchdog_active = true
 				_double_tap_timeout(current_time)
 
-# ⭐ Таймер, который проверяет, не забыл ли ребенок стукнуть второй раз
 func _double_tap_timeout(tap_time: float):
 	await get_tree().create_timer(0.6).timeout
 	
@@ -277,12 +297,12 @@ func _double_tap_timeout(tap_time: float):
 		_first_tap_time = -1.0 
 		print("Слишком медленно! Нужно два удара.")
 		
-		_set_stump_locked(true) # Блокируем на время подсказки
+		_set_stump_locked(true)
 		await get_tree().create_timer(1.0).timeout
 		finger.show_double_knock()
 		await get_tree().create_timer(1.5).timeout
-		_set_stump_locked(false) # Разблокируем для новой попытки
-		_start_stump_pulse()     # Возобновляем пульсацию
+		_set_stump_locked(false)
+		_start_stump_pulse()
 
 # ============================================================
 # ⭐ ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
@@ -334,7 +354,7 @@ func play_voice_1(file_name: String):
 		await voice_player.finished
 	else:
 		print("⚠️ ВНИМАНИЕ: Звук не найден: ", path)
-		
+
 # ============================================================
 # ⭐ ПРОВЕРКА ПОСЛЕДОВАТЕЛЬНОСТИ УДАРОВ ПО КАРТОЧКАМ
 # ============================================================
@@ -344,6 +364,7 @@ func _on_sequence_second_tap():
 	_animate_knock()
 
 # Проверяет всю последовательность. Возвращает true, если всё протапано верно.
+# Работает для любого количества карточек.
 func _wait_for_card_sequence(sequence: Array) -> bool:
 	finger.hide_hint()
 	for expected in sequence:
