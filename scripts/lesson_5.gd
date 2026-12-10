@@ -20,6 +20,7 @@ var _is_double_tap: bool = false
 var _first_tap_time: float = -1.0
 var _double_tap_watchdog_active: bool = false
 var _stump_pulse_tween: Tween 
+var _sequence_second_tap: bool = false
 
 func _ready() -> void:
 	cards_container_v_box.hide()
@@ -70,7 +71,7 @@ func _on_start_button_pressed():
 	_set_stump_locked(false)
 	await _wait_for_single_knock()
 	
-	# Показываем карточку
+	# Показываем карточку ёжика
 	cards_container_h_box.modulate.a = 1.0 
 	show_cards(["hedgehog"]) 
 	await get_tree().create_timer(1.5).timeout
@@ -91,10 +92,6 @@ func _on_start_button_pressed():
 	cards_container_h_box.modulate.a = 1.0 
 	show_cards(["bee"]) 
 	await get_tree().create_timer(2.0).timeout
-	
-	# ⭐ СКРЫВАЕМ КАРТОЧКУ ПЧЕЛКИ
-	cards_container_h_box.modulate.a = 0.0
-	await pause_between_replica()
 	
 	# ⭐ СКРЫВАЕМ КАРТОЧКУ ПЧЕЛКИ
 	cards_container_h_box.modulate.a = 0.0
@@ -135,10 +132,44 @@ func _on_start_button_pressed():
 		await play_voice("beeRu.mp3")
 	
 	# Даем время рассмотреть карточки
-	#await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(1.5).timeout
 	
-	# Скрываем карточки
-	#cards_container_h_box.modulate.a = 0.0
+	# ⭐ 9. ЖДЕМ, ЧТО РЕБЕНОК ПРОТАПАЕТ РИТМ ПО КАРТОЧКАМ
+	print("Теперь протапай ритм по карточкам!")
+	
+	while true:
+		_set_stump_locked(false)
+		_start_stump_pulse()
+		
+		var correct = await _wait_for_card_sequence(chosen_combo)
+		
+		_set_stump_locked(true)
+		_stop_stump_pulse()
+		
+		if correct:
+			print("Верно")
+			await get_tree().create_timer(0.5).timeout
+			break
+		else:
+			print("Неверно, показываем нужный ритм...")
+			await get_tree().create_timer(0.5).timeout
+			
+			# ⭐ Палец показывает нужный ритм по карточкам.
+			#    hide_at_end = false → палец НЕ исчезает между карточками.
+			#    Ждём окончания именно этой анимации, а не таймер — следующая
+			#    карточка стартует сразу, без паузы.
+			for expected in chosen_combo:
+				if expected == "hedgehog":
+					finger.show_single_knock(false)
+				else:
+					finger.show_double_knock(false)
+				await finger.finger_tween.finished
+			
+			# Скрываем палец только после всей последовательности
+			finger.hide_hint()
+			await get_tree().create_timer(0.3).timeout
+	
+	# Карточки НЕ убираем — они остаются висеть
 # ============================================================
 # ⭐ ЛОГИКА ПЕНЬКА
 # ============================================================
@@ -167,7 +198,7 @@ func _stop_stump_pulse():
 		_stump_pulse_tween.kill()
 	stump_button.scale = Vector2(1.0, 1.0)
 
-# ⭐ ФУНКЦИЯ: Ждет ОДИН удар
+# ⭐ ФУНКЦИЯ: Ждет ОДИН удар (для этапа знакомства)
 func _wait_for_single_knock():
 	while true:
 		await stump_button.pressed
@@ -202,7 +233,7 @@ func _on_temp_second_tap():
 	_is_double_tap = true
 	_animate_knock() # Анимация, чтобы ребенок видел, что клик засчитан
 
-# ⭐ ФУНКЦИЯ: Ждет ДВА быстрых удара
+# ⭐ ФУНКЦИЯ: Ждет ДВА быстрых удара (для этапа знакомства)
 func _wait_for_double_knock():
 	_first_tap_time = -1.0
 	_double_tap_watchdog_active = false
@@ -303,3 +334,52 @@ func play_voice_1(file_name: String):
 		await voice_player.finished
 	else:
 		print("⚠️ ВНИМАНИЕ: Звук не найден: ", path)
+		
+# ============================================================
+# ⭐ ПРОВЕРКА ПОСЛЕДОВАТЕЛЬНОСТИ УДАРОВ ПО КАРТОЧКАМ
+# ============================================================
+
+func _on_sequence_second_tap():
+	_sequence_second_tap = true
+	_animate_knock()
+
+# Проверяет всю последовательность. Возвращает true, если всё протапано верно.
+func _wait_for_card_sequence(sequence: Array) -> bool:
+	finger.hide_hint()
+	for expected in sequence:
+		var success: bool
+		if expected == "hedgehog":
+			success = await _wait_single_for_sequence()
+		else: # bee
+			success = await _wait_double_for_sequence()
+		if not success:
+			return false
+	return true
+
+# Ждёт ОДИН удар (одиночный). Возвращает false, если ребёнок сделал двойной.
+func _wait_single_for_sequence() -> bool:
+	await stump_button.pressed
+	_animate_knock()
+	
+	_is_double_tap = false
+	stump_button.pressed.connect(_on_temp_second_tap)
+	
+	await get_tree().create_timer(0.6).timeout
+	
+	stump_button.pressed.disconnect(_on_temp_second_tap)
+	
+	return not _is_double_tap
+
+# Ждёт ДВА быстрых удара. Возвращает false, если второго удара не последовало.
+func _wait_double_for_sequence() -> bool:
+	await stump_button.pressed
+	_animate_knock()
+	
+	_sequence_second_tap = false
+	stump_button.pressed.connect(_on_sequence_second_tap)
+	
+	await get_tree().create_timer(0.6).timeout
+	
+	stump_button.pressed.disconnect(_on_sequence_second_tap)
+	
+	return _sequence_second_tap
