@@ -38,15 +38,18 @@ const TAIL_FILLED_COLOR = Color(0.2, 0.8, 0.2, 1.0)
 var carrots_collected: int = 0
 const MAX_CARROWS: int = 3
 
+# Для intro (знакомство)
 var _is_double_tap: bool = false
 var _first_tap_time: float = -1.0
 var _double_tap_watchdog_active: bool = false
 var _stump_pulse_tween: Tween
-var _sequence_second_tap: bool = false
 
-# ⭐ НОВОЕ: «родной» звук sfx_player, заданный в сцене (bump.mp3).
-# Сохраняем его при старте, чтобы морковка играла именно его,
-# а не «залипший» da/taka от intro.
+# ⭐ ДЛЯ ВИКТОРИНЫ: сбор тапов и проверка паттерна
+var _collecting_taps: bool = false
+var _collected_taps: Array = []   # времена тапов в секундах
+
+# ⭐ «Родной» звук sfx_player из сцены (bump.mp3) — чтобы морковка играла его,
+# а не «залипший» da/taka от intro
 var _default_sfx_stream: AudioStream
 
 
@@ -60,7 +63,7 @@ func _stream_name(player: AudioStreamPlayer) -> String:
 
 
 # ============================================================
-# ⭐ УТИЛИТА: СНИМОК СОСТОЯНИЯ ЗВУКОВ
+# ⭐ УТИЛИТА: СНИМОК СОСТОЯНИЯ ЗВУКОВ (можно оставить/убрать)
 # ============================================================
 func _dump_audio_state(tag: String):
 	print("🔊 [%s] sfx.playing=%s | sfx.stream=%s | voice.playing=%s | voice.stream=%s" % [
@@ -101,17 +104,9 @@ func _ready() -> void:
 	if jumping_ushastic:
 		jumping_ushastic.hide()
 	
-	# ⭐ СОХРАНЯЕМ «родной» звук SFX (bump.mp3) из сцены.
-	# Именно он должен играть при появлении морковки.
+	# ⭐ Запоминаем «родной» звук SFX — именно его будет играть морковка
 	_default_sfx_stream = sfx_player.stream
 	print("💾 Запомнили default SFX = ", _stream_name(sfx_player))
-	
-	print("sfx_player.autoplay=", sfx_player.autoplay,
-		" | sfx.stream=", _stream_name(sfx_player),
-		" | sfx.playing=", sfx_player.playing)
-	print("voice.autoplay=", voice_player.autoplay,
-		" | voice.stream=", _stream_name(voice_player),
-		" | voice.playing=", voice_player.playing)
 
 
 # ============================================================
@@ -119,7 +114,6 @@ func _ready() -> void:
 # ============================================================
 func _on_start_button_pressed():
 	print("\n=== _on_start_button_pressed() START ===")
-	_dump_audio_state("start")
 	start_buttom.hide()
 	
 	# --- ШАГ 1: приветствие ---
@@ -169,11 +163,10 @@ func _on_start_button_pressed():
 	cards_container_h_box.modulate.a = 0.0
 	await pause_between_replica()
 	
-	# ⭐ Принудительно глушим всё и сбрасываем stream обратно на «родной»
+	# ⭐ Глушим и возвращаем «родной» звук SFX
 	sfx_player.stop()
 	voice_player.stop()
-	sfx_player.stream = _default_sfx_stream    # ← ВАЖНО: возвращаем bump.mp3
-	print("🛑 Остановили плееры, вернули default SFX = ", _stream_name(sfx_player))
+	sfx_player.stream = _default_sfx_stream
 	
 	# ============================================================
 	# ⭐ ШАГ 6: КНОПКА "Задание"
@@ -186,11 +179,11 @@ func _on_start_button_pressed():
 	
 	sfx_player.stop()
 	voice_player.stop()
-	sfx_player.stream = _default_sfx_stream    # ← и здесь на всякий случай
+	sfx_player.stream = _default_sfx_stream
 	await get_tree().create_timer(0.3).timeout
 	
 	# ============================================================
-	# ⭐ ШАГ 7: ВИКТОРИНА
+	# ⭐ ШАГ 7: ВИКТОРИНА — 3 раунда по 2 карточки
 	# ============================================================
 	await play_voice("2cardRu.mp3")
 	
@@ -234,6 +227,7 @@ func _run_tap_check_round(chosen_combo: Array):
 	cards_container_h_box.modulate.a = 1.0
 	show_cards(chosen_combo)
 	
+	# Озвучка по одной карточке
 	for i in range(chosen_combo.size()):
 		if i > 0:
 			await get_tree().create_timer(0.2).timeout
@@ -263,6 +257,7 @@ func _run_tap_check_round(chosen_combo: Array):
 			
 			await get_tree().create_timer(0.5).timeout
 			
+			# Палец показывает правильный ритм — без скрытия между карточками
 			for expected in chosen_combo:
 				if expected == "hedgehog":
 					finger.show_single_knock(false)
@@ -296,8 +291,7 @@ func color_next_carrot():
 	print("Закрашено морковок: ", carrots_collected)
 
 func animate_carrot_pop(carrot_node: Control):
-	# ⭐ ЯВНО ВОССТАНАВЛИВАЕМ default SFX (bump.mp3) — иначе сыграет
-	# «залипший» da/taka, оставшийся от intro.
+	# Явно восстанавливаем «родной» SFX, чтобы не играл залипший da/taka
 	sfx_player.stream = _default_sfx_stream
 	print("💥 animate_carrot_pop: играем SFX stream=", _stream_name(sfx_player))
 	sfx_player.play()
@@ -309,20 +303,15 @@ func animate_carrot_pop(carrot_node: Control):
 
 func trigger_victory():
 	print("\n🎉 === VICTORY ===")
-	
 	_set_stump_locked(true)
-	
 	confetti_particles.emitting = true
 	if ushastic.has_method("jump_ushastic"):
 		ushastic.jump_ushastic()
 	victory_player.play()
-	
 	await victory_player.finished
 	await get_tree().create_timer(1.5).timeout
-	
 	await play_voice_1("hoorayRu.mp3")
 	await play_voice_1("freeRu.mp3")
-	
 	_set_stump_locked(false)
 	print("Свободный режим!")
 
@@ -443,7 +432,6 @@ func _animate_knock():
 
 func _play_sound(path: String):
 	if ResourceLoader.exists(path):
-		print("    ▶️ _play_sound: ", path)
 		sfx_player.stream = load(path)
 		sfx_player.play()
 	else:
@@ -484,43 +472,97 @@ func play_voice_1(file_name: String):
 
 
 # ============================================================
-# ⭐ ПРОВЕРКА ПОСЛЕДОВАТЕЛЬНОСТИ
+# ⭐ ПРОВЕРКА ПОСЛЕДОВАТЕЛЬНОСТИ — СБОР ТАПОВ + ПРОВЕРКА ПАТТЕРНА
 # ============================================================
-func _on_sequence_second_tap():
-	_sequence_second_tap = true
-	_animate_knock()
 
+# Колбэк на каждый удар во время сбора
+func _on_tap_collector():
+	if not _collecting_taps:
+		return
+	_collected_taps.append(Time.get_ticks_msec() / 1000.0)
+	_animate_knock()
+	print("    👆 тап #", _collected_taps.size())
+
+# Собирает ВСЕ тапы до тишины, потом проверяет паттерн.
+# Больше нет окна 0.6с после ёжика, которое «съедало» первый тап пчёлки.
 func _wait_for_card_sequence(sequence: Array) -> bool:
 	finger.hide_hint()
-	for idx in range(sequence.size()):
-		var expected = sequence[idx]
-		var success: bool
-		if expected == "hedgehog":
-			success = await _wait_single_for_sequence()
+	
+	# Сколько всего тапов должно быть
+	var expected_count = 0
+	for card in sequence:
+		expected_count += 1 if card == "hedgehog" else 2
+	
+	# Начинаем сбор
+	_collected_taps.clear()
+	_collecting_taps = true
+	if stump_button.pressed.is_connected(_on_tap_collector):
+		stump_button.pressed.disconnect(_on_tap_collector)
+	stump_button.pressed.connect(_on_tap_collector)
+	print("  ⌛ Сбор тапов (ожидается ", expected_count, ")")
+	
+	var last_count = 0
+	var last_tap_time = Time.get_ticks_msec() / 1000.0
+	var start_time = last_tap_time
+	
+	while true:
+		await get_tree().create_timer(0.1).timeout
+		var now = Time.get_ticks_msec() / 1000.0
+		var tap_count = _collected_taps.size()
+		
+		# Новый тап — сбрасываем «таймер тишины»
+		if tap_count != last_count:
+			last_count = tap_count
+			last_tap_time = now
+		
+		var silent_for = now - last_tap_time
+		
+		# Закончили, когда:
+		# - набрали нужное количество И 0.6с тишины (не будет лишних)
+		# - набрали меньше нужного И 2.5с тишины (ребёнок явно закончил раньше)
+		if tap_count >= expected_count and silent_for >= 0.6:
+			break
+		elif tap_count > 0 and tap_count < expected_count and silent_for >= 2.5:
+			break
+		
+		# Защита от зависания
+		if now - start_time > 30.0:
+			break
+	
+	stump_button.pressed.disconnect(_on_tap_collector)
+	_collecting_taps = false
+	print("  📊 Собрано тапов: ", _collected_taps.size(), " (ожидалось ", expected_count, ")")
+	
+	return _check_tap_pattern(sequence, _collected_taps)
+
+# Проверяет количество тапов и интервалы внутри каждой пчёлки
+func _check_tap_pattern(sequence: Array, taps: Array) -> bool:
+	var expected_count = 0
+	for card in sequence:
+		expected_count += 1 if card == "hedgehog" else 2
+	
+	# 1. Количество должно совпасть
+	if taps.size() != expected_count:
+		print("  ❌ Неверное количество тапов")
+		return false
+	
+	# 2. Проверяем интервалы внутри bee
+	var tap_idx = 0
+	for i in range(sequence.size()):
+		var card = sequence[i]
+		if card == "hedgehog":
+			# Ёжик = 1 удар, без ограничений по времени
+			print("    карточка ", i + 1, " (hedgehog): тап #", tap_idx + 1)
+			tap_idx += 1
 		else:
-			success = await _wait_double_for_sequence()
-		if not success:
-			return false
+			# Пчёлка = 2 удара, между ними <= 0.6с
+			if tap_idx + 1 >= taps.size():
+				return false
+			var dt = taps[tap_idx + 1] - taps[tap_idx]
+			print("    карточка ", i + 1, " (bee): тапы #", tap_idx + 1, "+", tap_idx + 2, " dt=", dt)
+			if dt > 0.6:
+				print("  ❌ Bee слишком медленно")
+				return false
+			tap_idx += 2
+	
 	return true
-
-func _wait_single_for_sequence() -> bool:
-	await stump_button.pressed
-	_animate_knock()
-	
-	_is_double_tap = false
-	stump_button.pressed.connect(_on_temp_second_tap)
-	await get_tree().create_timer(0.6).timeout
-	stump_button.pressed.disconnect(_on_temp_second_tap)
-	
-	return not _is_double_tap
-
-func _wait_double_for_sequence() -> bool:
-	await stump_button.pressed
-	_animate_knock()
-	
-	_sequence_second_tap = false
-	stump_button.pressed.connect(_on_sequence_second_tap)
-	await get_tree().create_timer(0.6).timeout
-	stump_button.pressed.disconnect(_on_sequence_second_tap)
-	
-	return _sequence_second_tap
