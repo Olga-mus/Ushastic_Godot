@@ -94,7 +94,51 @@ func _on_start_button_pressed():
 	
 	# ⭐ СКРЫВАЕМ КАРТОЧКУ ПЧЕЛКИ
 	cards_container_h_box.modulate.a = 0.0
-
+	await pause_between_replica()
+	
+	# ⭐ СКРЫВАЕМ КАРТОЧКУ ПЧЕЛКИ
+	cards_container_h_box.modulate.a = 0.0
+	await pause_between_replica()
+	
+	# ⭐ 8. НОВЫЙ ЭТАП: РЕПЛИКА "2 КАРТОЧКИ"
+	await play_voice("2cardRu.mp3")
+	print("Ушастик говорит про 2 карточки. Выбираем случайную комбинацию...")
+	
+	# Создаём массив всех возможных комбинаций (по 2 карточки)
+	var combinations = [
+		["hedgehog", "hedgehog"],
+		["hedgehog", "bee"],
+		["bee", "hedgehog"],
+		["bee", "bee"]
+	]
+	
+	# Выбираем случайную комбинацию
+	var chosen_combo = combinations.pick_random()
+	print("Выбрана комбинация: ", chosen_combo)
+	
+	# Показываем две карточки
+	cards_container_h_box.modulate.a = 1.0 
+	show_cards(chosen_combo) 
+	
+	# Озвучиваем последовательность (проигрываем два звука подряд)
+	if chosen_combo[0] == "hedgehog":
+		await play_voice("hedgehogRu.mp3")
+	else:
+		await play_voice("beeRu.mp3")
+	
+	# Небольшая пауза между словами (0.2 сек), чтобы не сливалось
+	await get_tree().create_timer(0.2).timeout
+	
+	if chosen_combo[1] == "hedgehog":
+		await play_voice("hedgehogRu.mp3")
+	else:
+		await play_voice("beeRu.mp3")
+	
+	# Даем время рассмотреть карточки
+	#await get_tree().create_timer(2.0).timeout
+	
+	# Скрываем карточки
+	#cards_container_h_box.modulate.a = 0.0
 # ============================================================
 # ⭐ ЛОГИКА ПЕНЬКА
 # ============================================================
