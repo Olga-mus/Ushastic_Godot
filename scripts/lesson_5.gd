@@ -193,17 +193,21 @@ func _on_start_button_pressed():
 	# ============================================================
 	await play_voice("2cardRu.mp3")
 	
-	var combinations_2 = [
+	# ⭐ Пул комбинаций — перемешиваем один раз, потом берём по одной
+	# Так одна и та же комбинация не выпадет дважды
+	var combo_pool = [
 		["hedgehog", "hedgehog"],
 		["hedgehog", "bee"],
 		["bee", "hedgehog"],
 		["bee", "bee"]
 	]
+	combo_pool.shuffle()
 	
 	carrots_collected = 0
 	
 	for round_idx in range(MAX_CARROWS):
-		var chosen_combo = combinations_2.pick_random()
+		# Берём следующую комбинацию из пула (без повторов)
+		var chosen_combo = combo_pool[round_idx]
 		
 		await _run_tap_check_round(chosen_combo)
 		
@@ -311,47 +315,77 @@ func trigger_victory():
 	await play_voice_1("hoorayRu.mp3")
 	await play_voice_1("freeRu.mp3")
 	
-	# ⭐ Свободный режим: 5 раундов по 3 карточки
+	# ⭐ Свободный режим
 	await _run_free_mode()
 	
 	_set_stump_locked(false)
 
 
 # ============================================================
-# ⭐ СВОБОДНЫЙ РЕЖИМ: 5 раундов по 3 карточки
+# ⭐ СВОБОДНЫЙ РЕЖИМ для 3–5 лет
+# 2 раунда по 3 карточки + 4 раунда по 4 карточки = 6 раундов
 # Без морковок, без конфетти. Только successRu / failRu.
 # ============================================================
 func _run_free_mode():
-	const FREE_ROUNDS = 5
-	var combinations_3 = [
-		["hedgehog", "hedgehog", "hedgehog"],
-		["hedgehog", "hedgehog", "bee"],
-		["hedgehog", "bee", "hedgehog"],
-		["hedgehog", "bee", "bee"],
-		["bee", "hedgehog", "hedgehog"],
-		["bee", "hedgehog", "bee"],
-		["bee", "bee", "hedgehog"],
-		["bee", "bee", "bee"]
-	]
+	const ROUNDS_3 = 2
+	const ROUNDS_4 = 4
 	
 	var last_combo = []
-	for round_idx in range(FREE_ROUNDS):
-		# Не повторяем ту же комбинацию два раза подряд
-		var chosen_combo = combinations_3.pick_random()
+	
+	# --- Разминка: 2 раунда по 3 карточки ---
+	for i in range(ROUNDS_3):
+		var chosen_combo = _generate_random_combo(3)
 		var guard = 0
 		while chosen_combo == last_combo and guard < 10:
-			chosen_combo = combinations_3.pick_random()
+			chosen_combo = _generate_random_combo(3)
 			guard += 1
 		last_combo = chosen_combo
 		
 		await _run_free_round(chosen_combo)
 		
-		# Скрываем карточки перед следующим раундом
 		cards_container_h_box.modulate.a = 0.0
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(0.6).timeout   # ⭐ пауза 0.6с — ребёнку нужно «выдохнуть»
+	
+	# --- Основная сложность: 4 раунда по 4 карточки ---
+	for i in range(ROUNDS_4):
+		var chosen_combo = _generate_random_combo(4)
+		var guard = 0
+		while chosen_combo == last_combo and guard < 10:
+			chosen_combo = _generate_random_combo(4)
+			guard += 1
+		last_combo = chosen_combo
+		
+		await _run_free_round(chosen_combo)
+		
+		cards_container_h_box.modulate.a = 0.0
+		await get_tree().create_timer(0.6).timeout
 
 
-# Один раунд свободного режима: показ 3 карточек → протапывание.
+# ⭐ Генерирует случайную последовательность из N карточек.
+# Фильтры для 3–5 лет:
+#   - не больше 2 пчёлок подряд (иначе 3+ bee подряд = стресс)
+#   - хотя бы один ёжик (иначе 4 bee = 8 быстрых тапов — тяжело)
+func _generate_random_combo(n: int) -> Array:
+	var combo: Array = []
+	var types = ["hedgehog", "bee"]
+	
+	for i in range(n):
+		var candidates = types.duplicate()
+		
+		# Не разрешаем 3 bee подряд
+		if combo.size() >= 2 and combo[-1] == "bee" and combo[-2] == "bee":
+			candidates = ["hedgehog"]
+		
+		combo.append(candidates[randi() % candidates.size()])
+	
+	# Хотя бы один ёжик — иначе слишком тяжело для малыша
+	if not combo.has("hedgehog"):
+		combo[randi() % n] = "hedgehog"
+	
+	return combo
+
+
+# Один раунд свободного режима: показ карточек → протапывание.
 # Верно → successRu + прыжок. Неверно → failRu + палец, повтор раунда.
 func _run_free_round(chosen_combo: Array):
 	cards_container_h_box.modulate.a = 1.0
