@@ -38,10 +38,6 @@ const TAIL_FILLED_COLOR = Color(0.2, 0.8, 0.2, 1.0)
 var carrots_collected: int = 0
 const MAX_CARROWS: int = 3
 
-# Для intro (знакомство)
-var _is_double_tap: bool = false
-var _first_tap_time: float = -1.0
-var _double_tap_watchdog_active: bool = false
 var _stump_pulse_tween: Tween
 
 # ⭐ ДЛЯ ВИКТОРИНЫ: сбор тапов и проверка паттерна
@@ -63,24 +59,36 @@ func _stream_name(player: AudioStreamPlayer) -> String:
 
 
 # ============================================================
-# ⭐ УТИЛИТА: СНИМОК СОСТОЯНИЯ ЗВУКОВ (можно оставить/убрать)
+# ⭐ УТИЛИТА: ЖДЁТ ТАП, НО НЕ ДОЛЬШЕ timeout СЕКУНД
+# Возвращает true, если тап случился, false — если истёк таймаут.
+# ВАЖНО: выходит СРАЗУ по тапу, а не ждёт полный таймаут.
 # ============================================================
-func _dump_audio_state(tag: String):
-	print("🔊 [%s] sfx.playing=%s | sfx.stream=%s | voice.playing=%s | voice.stream=%s" % [
-		tag,
-		sfx_player.playing,
-		_stream_name(sfx_player),
-		voice_player.playing,
-		_stream_name(voice_player)
-	])
+func _wait_for_tap_or_timeout(timeout: float) -> bool:
+	# Массив — обходим ограничение GDScript: лямбда захватывает по значению,
+	# но элементы массива менять можно
+	var tapped = [false]
+	var cb = func():
+		tapped[0] = true
+		_animate_knock()      # ⭐ мгновенная визуальная отдача
+	stump_button.pressed.connect(cb)
+	
+	var start_ms = Time.get_ticks_msec()
+	var timeout_ms = int(timeout * 1000)
+	
+	# ⭐ Опрос каждые 20 мс: выходим сразу по тапу
+	while not tapped[0] and (Time.get_ticks_msec() - start_ms) < timeout_ms:
+		await get_tree().create_timer(0.02).timeout
+	
+	if stump_button.pressed.is_connected(cb):
+		stump_button.pressed.disconnect(cb)
+	
+	return tapped[0]
 
 
 # ============================================================
 # ⭐ ИНИЦИАЛИЗАЦИЯ
 # ============================================================
 func _ready() -> void:
-	print("=== _ready() ===")
-	
 	cards_container_v_box.hide()
 	stump_button.hide()
 	
@@ -106,14 +114,12 @@ func _ready() -> void:
 	
 	# ⭐ Запоминаем «родной» звук SFX — именно его будет играть морковка
 	_default_sfx_stream = sfx_player.stream
-	print("💾 Запомнили default SFX = ", _stream_name(sfx_player))
 
 
 # ============================================================
 # ⭐ ОСНОВНОЙ СЦЕНАРИЙ
 # ============================================================
 func _on_start_button_pressed():
-	print("\n=== _on_start_button_pressed() START ===")
 	start_buttom.hide()
 	
 	# --- ШАГ 1: приветствие ---
@@ -142,12 +148,10 @@ func _on_start_button_pressed():
 	await play_voice("oneKnockRu.mp3")
 	
 	# ⭐ ПАЛЕЦ ПОКАЗЫВАЕТ ОДИН УДАР (демонстрация)
-	print("Показываем пальцем ОДИН удар для Ежика...")
 	finger.show_single_knock()
 	await finger.finger_tween.finished
 	await get_tree().create_timer(0.5).timeout
 	
-	print("Теперь ждем ОДИН медленный удар по пеньку для Ежика...")
 	_start_stump_pulse()
 	_set_stump_locked(false)
 	await _wait_for_single_knock()
@@ -161,12 +165,10 @@ func _on_start_button_pressed():
 	await play_voice("twoKnockRu.mp3")
 	
 	# ⭐ ПАЛЕЦ ПОКАЗЫВАЕТ ДВА БЫСТРЫХ УДАРА (демонстрация)
-	print("Показываем пальцем ДВА удара для Пчелок...")
 	finger.show_double_knock()
 	await finger.finger_tween.finished
 	await get_tree().create_timer(0.5).timeout
 	
-	print("Теперь ждем два быстрых удара по пеньку для Пчелок...")
 	_start_stump_pulse()
 	_set_stump_locked(false)
 	await _wait_for_double_knock()
@@ -187,7 +189,6 @@ func _on_start_button_pressed():
 	# ============================================================
 	start_buttom.text = "Задание"
 	start_buttom.show()
-	print("Ждём нажатия кнопки 'Задание'...")
 	await start_buttom.pressed
 	start_buttom.hide()
 	
@@ -211,14 +212,10 @@ func _on_start_button_pressed():
 	carrots_collected = 0
 	
 	for round_idx in range(MAX_CARROWS):
-		print("\n--- РАУНД ", round_idx + 1, " из ", MAX_CARROWS, " ---")
-		
 		var chosen_combo = combinations_2.pick_random()
-		print("Выбрана комбинация: ", chosen_combo)
 		
 		await _run_tap_check_round(chosen_combo)
 		
-		print("▶️ Играем successRu.mp3")
 		await play_voice_1("successRu.mp3")
 		
 		if ushastic.has_method("jump_ushastic"):
@@ -236,8 +233,6 @@ func _on_start_button_pressed():
 # ⭐ ОДИН РАУНД ВИКТОРИНЫ
 # ============================================================
 func _run_tap_check_round(chosen_combo: Array):
-	print(">>> _run_tap_check_round(", chosen_combo, ")")
-	
 	cards_container_h_box.modulate.a = 1.0
 	show_cards(chosen_combo)
 	
@@ -251,7 +246,6 @@ func _run_tap_check_round(chosen_combo: Array):
 			await play_voice("beeRu.mp3")
 	
 	await get_tree().create_timer(1.5).timeout
-	print("Теперь протапай ритм по карточкам!")
 	
 	while true:
 		_set_stump_locked(false)
@@ -263,10 +257,8 @@ func _run_tap_check_round(chosen_combo: Array):
 		_stop_stump_pulse()
 		
 		if correct:
-			print("✅ Верно")
 			return
 		else:
-			print("❌ Неверно — играем failRu.mp3")
 			await play_voice_1("failRu.mp3")
 			
 			await get_tree().create_timer(0.5).timeout
@@ -287,7 +279,6 @@ func _run_tap_check_round(chosen_combo: Array):
 # ⭐ МОРКОВКИ И ПОБЕДА
 # ============================================================
 func color_next_carrot():
-	print("🥕 color_next_carrot, собрано: ", carrots_collected)
 	if carrots_collected == 0:
 		body_one.modulate = BODY_FILLED_COLOR
 		tail_one.modulate = TAIL_FILLED_COLOR
@@ -302,12 +293,11 @@ func color_next_carrot():
 		animate_carrot_pop(body_three.get_parent())
 	
 	carrots_collected += 1
-	print("Закрашено морковок: ", carrots_collected)
+
 
 func animate_carrot_pop(carrot_node: Control):
 	# Явно восстанавливаем «родной» SFX, чтобы не играл залипший da/taka
 	sfx_player.stream = _default_sfx_stream
-	print("💥 animate_carrot_pop: играем SFX stream=", _stream_name(sfx_player))
 	sfx_player.play()
 	
 	carrot_node.pivot_offset = carrot_node.size / 2
@@ -315,8 +305,8 @@ func animate_carrot_pop(carrot_node: Control):
 	tween.tween_property(carrot_node, "scale", Vector2(1.2, 1.2), 0.15).set_trans(Tween.TRANS_SINE)
 	tween.tween_property(carrot_node, "scale", Vector2(1.0, 1.0), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+
 func trigger_victory():
-	print("\n🎉 === VICTORY ===")
 	_set_stump_locked(true)
 	confetti_particles.emitting = true
 	if ushastic.has_method("jump_ushastic"):
@@ -327,7 +317,6 @@ func trigger_victory():
 	await play_voice_1("hoorayRu.mp3")
 	await play_voice_1("freeRu.mp3")
 	_set_stump_locked(false)
-	print("Свободный режим!")
 
 
 # ============================================================
@@ -341,6 +330,7 @@ func _set_stump_locked(is_locked: bool):
 	else:
 		stump_button.modulate = Color(1, 1, 1, 1)
 
+
 func _start_stump_pulse():
 	_stop_stump_pulse()
 	_stump_pulse_tween = create_tween().set_loops(0)
@@ -348,6 +338,7 @@ func _start_stump_pulse():
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_stump_pulse_tween.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.6)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
 
 func _stop_stump_pulse():
 	if _stump_pulse_tween and _stump_pulse_tween.is_valid():
@@ -357,83 +348,114 @@ func _stop_stump_pulse():
 
 # ============================================================
 # ⭐ ЗНАКОМСТВО: ОДИН УДАР
+# С таймаутом 5с — если ребёнок не нажимает, палец показывает удар.
 # ============================================================
 func _wait_for_single_knock():
+	finger.hide_hint()
+	
+	const NO_TAP_TIMEOUT = 5.0
+	const DOUBLE_TAP_WINDOW = 0.6
+	
+	var last_activity = Time.get_ticks_msec() / 1000.0
+	
 	while true:
-		await stump_button.pressed
-		_animate_knock()
+		var now = Time.get_ticks_msec() / 1000.0
+		var wait_time = max(0.1, NO_TAP_TIMEOUT - (now - last_activity))
 		
-		_is_double_tap = false
-		stump_button.pressed.connect(_on_temp_second_tap)
-		await get_tree().create_timer(0.6).timeout
-		stump_button.pressed.disconnect(_on_temp_second_tap)
+		var got_tap = await _wait_for_tap_or_timeout(wait_time)
+		now = Time.get_ticks_msec() / 1000.0
+		
+		if not got_tap:
+			# ⭐ Таймаут — ребёнок не нажимает, показываем как надо
+			finger.show_single_knock()
+			await finger.finger_tween.finished
+			await get_tree().create_timer(0.5).timeout
+			last_activity = Time.get_ticks_msec() / 1000.0
+			continue
+		
+		last_activity = now
+		
+		# ⭐ Проверяем, не будет ли второго удара (он превратит ёжика в «двойной»)
+		var got_second = await _wait_for_tap_or_timeout(DOUBLE_TAP_WINDOW)
 		
 		_set_stump_locked(true)
 		
-		if _is_double_tap:
-			print("  ❌ был двойной — просим один")
+		if got_second:
+			# Был двойной — просим один
 			await get_tree().create_timer(1.0).timeout
 			finger.show_single_knock()
-			await get_tree().create_timer(1.5).timeout
+			await finger.finger_tween.finished
+			await get_tree().create_timer(0.5).timeout
 			_set_stump_locked(false)
 			_start_stump_pulse()
-		else:
-			print("  ✅ одиночный — успех")
-			finger.hide_hint()
-			await get_tree().create_timer(1.0).timeout
-			_play_sound("res://assets/sounds/lesson3/da.mp3")
-			return
-
-func _on_temp_second_tap():
-	_is_double_tap = true
-	_animate_knock()
+			last_activity = Time.get_ticks_msec() / 1000.0
+			continue
+		
+		# Одиночный — успех
+		finger.hide_hint()
+		await get_tree().create_timer(1.0).timeout
+		_play_sound("res://assets/sounds/lesson3/da.mp3")
+		return
 
 
 # ============================================================
 # ⭐ ЗНАКОМСТВО: ДВА УДАРА
+# С таймаутом 5с — если ребёнок не нажимает, палец показывает двойной удар.
 # ============================================================
 func _wait_for_double_knock():
-	_first_tap_time = -1.0
-	_double_tap_watchdog_active = false
 	finger.hide_hint()
 	
+	const NO_TAP_TIMEOUT = 5.0
+	const DOUBLE_TAP_WINDOW = 0.6
+	
+	var first_tap_time = -1.0
+	var last_activity = Time.get_ticks_msec() / 1000.0
+	
 	while true:
-		await stump_button.pressed
-		_animate_knock()
+		var now = Time.get_ticks_msec() / 1000.0
 		
-		var current_time = Time.get_ticks_msec() / 1000.0
-		
-		if _first_tap_time == -1.0:
-			_first_tap_time = current_time
-			_double_tap_watchdog_active = true
-			_double_tap_timeout(current_time)
+		var wait_time
+		if first_tap_time == -1.0:
+			wait_time = max(0.1, NO_TAP_TIMEOUT - (now - last_activity))
 		else:
-			if current_time - _first_tap_time <= 0.6:
-				print("  ✅ два быстрых удара — успех")
-				_set_stump_locked(true)
-				_first_tap_time = -1.0
-				_double_tap_watchdog_active = false
-				finger.hide_hint()
-				await get_tree().create_timer(1.0).timeout
-				_play_sound("res://assets/sounds/lesson3/taka.mp3")
-				return
+			wait_time = max(0.1, DOUBLE_TAP_WINDOW - (now - first_tap_time))
+		
+		var got_tap = await _wait_for_tap_or_timeout(wait_time)
+		now = Time.get_ticks_msec() / 1000.0
+		
+		if got_tap:
+			last_activity = now
+			
+			if first_tap_time == -1.0:
+				# Это первый удар
+				first_tap_time = now
 			else:
-				_first_tap_time = current_time
-				_double_tap_watchdog_active = true
-				_double_tap_timeout(current_time)
-
-func _double_tap_timeout(tap_time: float):
-	await get_tree().create_timer(0.6).timeout
-	if _double_tap_watchdog_active and _first_tap_time == tap_time:
-		_double_tap_watchdog_active = false
-		_first_tap_time = -1.0
-		print("  ❌ слишком медленно — нужны два удара")
-		_set_stump_locked(true)
-		await get_tree().create_timer(1.0).timeout
-		finger.show_double_knock()
-		await get_tree().create_timer(1.5).timeout
-		_set_stump_locked(false)
-		_start_stump_pulse()
+				# Возможный второй удар
+				if now - first_tap_time <= DOUBLE_TAP_WINDOW:
+					# ✅ УСПЕХ
+					_set_stump_locked(true)
+					finger.hide_hint()
+					await get_tree().create_timer(1.0).timeout
+					_play_sound("res://assets/sounds/lesson3/taka.mp3")
+					return
+				else:
+					# Слишком поздно — считаем новым первым ударом
+					first_tap_time = now
+		else:
+			# --- Таймаут ---
+			if first_tap_time == -1.0:
+				# ⭐ Совсем нет тапов — показываем как надо
+				finger.show_double_knock()
+				await finger.finger_tween.finished
+				await get_tree().create_timer(0.5).timeout
+				last_activity = Time.get_ticks_msec() / 1000.0
+			else:
+				# Был первый тап, но второго не дождались — показываем подсказку
+				finger.show_double_knock()
+				await finger.finger_tween.finished
+				await get_tree().create_timer(0.5).timeout
+				first_tap_time = -1.0
+				last_activity = Time.get_ticks_msec() / 1000.0
 
 
 # ============================================================
@@ -444,6 +466,7 @@ func _animate_knock():
 	squash.tween_property(stump_button, "scale", Vector2(1.2, 0.8), 0.1)
 	squash.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.2)
 
+
 func _play_sound(path: String):
 	if ResourceLoader.exists(path):
 		sfx_player.stream = load(path)
@@ -451,8 +474,10 @@ func _play_sound(path: String):
 	else:
 		print("    ⚠️ Звук не найден: ", path)
 
+
 func pause_between_replica():
 	await get_tree().create_timer(1.0).timeout
+
 
 func show_cards(sequence: Array):
 	for card in cards_container_h_box.get_children():
@@ -466,6 +491,7 @@ func show_cards(sequence: Array):
 		if new_card:
 			cards_container_h_box.add_child(new_card)
 
+
 func play_voice(file_name: String):
 	var path = "res://assets/sounds/lesson5/" + file_name
 	if ResourceLoader.exists(path):
@@ -474,6 +500,7 @@ func play_voice(file_name: String):
 		await voice_player.finished
 	else:
 		print("    ⚠️ Звук не найден: ", path)
+
 
 func play_voice_1(file_name: String):
 	var path = "res://assets/sounds/lesson1/" + file_name
@@ -495,59 +522,79 @@ func _on_tap_collector():
 		return
 	_collected_taps.append(Time.get_ticks_msec() / 1000.0)
 	_animate_knock()
-	print("    👆 тап #", _collected_taps.size())
+
 
 # Собирает ВСЕ тапы до тишины, потом проверяет паттерн.
-# Больше нет окна 0.6с после ёжика, которое «съедало» первый тап пчёлки.
+# Если ребёнок вообще не нажимает за 5с — палец показывает полный ритм,
+# сбор тапов начинается заново.
 func _wait_for_card_sequence(sequence: Array) -> bool:
 	finger.hide_hint()
 	
-	# Сколько всего тапов должно быть
+	const NO_TAP_TIMEOUT = 5.0
+	const SILENCE_AFTER_ENOUGH = 0.6
+	const SILENCE_AFTER_PARTIAL = 2.5
+	
 	var expected_count = 0
 	for card in sequence:
 		expected_count += 1 if card == "hedgehog" else 2
 	
-	# Начинаем сбор
-	_collected_taps.clear()
-	_collecting_taps = true
-	if stump_button.pressed.is_connected(_on_tap_collector):
+	var result = false
+	var done = false
+	
+	while not done:
+		_collected_taps.clear()
+		_collecting_taps = true
+		if stump_button.pressed.is_connected(_on_tap_collector):
+			stump_button.pressed.disconnect(_on_tap_collector)
+		stump_button.pressed.connect(_on_tap_collector)
+		
+		var collection_start = Time.get_ticks_msec() / 1000.0
+		var last_tap_time = collection_start
+		var last_count = 0
+		var first_tap_seen = false
+		var need_hint = false
+		
+		while true:
+			await get_tree().create_timer(0.1).timeout
+			var now = Time.get_ticks_msec() / 1000.0
+			var tap_count = _collected_taps.size()
+			
+			if tap_count != last_count:
+				last_count = tap_count
+				last_tap_time = now
+				first_tap_seen = true
+			
+			var silent_for = now - last_tap_time
+			
+			if not first_tap_seen and (now - collection_start) >= NO_TAP_TIMEOUT:
+				need_hint = true
+				break
+			if tap_count >= expected_count and silent_for >= SILENCE_AFTER_ENOUGH:
+				break
+			elif tap_count > 0 and tap_count < expected_count and silent_for >= SILENCE_AFTER_PARTIAL:
+				break
+			if now - collection_start > 30.0:
+				break
+		
 		stump_button.pressed.disconnect(_on_tap_collector)
-	stump_button.pressed.connect(_on_tap_collector)
-	print("  ⌛ Сбор тапов (ожидается ", expected_count, ")")
-	
-	var last_count = 0
-	var last_tap_time = Time.get_ticks_msec() / 1000.0
-	var start_time = last_tap_time
-	
-	while true:
-		await get_tree().create_timer(0.1).timeout
-		var now = Time.get_ticks_msec() / 1000.0
-		var tap_count = _collected_taps.size()
+		_collecting_taps = false
 		
-		# Новый тап — сбрасываем «таймер тишины»
-		if tap_count != last_count:
-			last_count = tap_count
-			last_tap_time = now
-		
-		var silent_for = now - last_tap_time
-		
-		# Закончили, когда:
-		# - набрали нужное количество И 0.6с тишины (не будет лишних)
-		# - набрали меньше нужного И 2.5с тишины (ребёнок явно закончил раньше)
-		if tap_count >= expected_count and silent_for >= 0.6:
-			break
-		elif tap_count > 0 and tap_count < expected_count and silent_for >= 2.5:
-			break
-		
-		# Защита от зависания
-		if now - start_time > 30.0:
-			break
+		if need_hint:
+			# ⭐ Ребёнок не нажимает — показываем полный ритм пальцем
+			for expected in sequence:
+				if expected == "hedgehog":
+					finger.show_single_knock(false)
+				else:
+					finger.show_double_knock(false)
+				await finger.finger_tween.finished
+			finger.hide_hint()
+			await get_tree().create_timer(0.3).timeout
+		else:
+			result = _check_tap_pattern(sequence, _collected_taps)
+			done = true
 	
-	stump_button.pressed.disconnect(_on_tap_collector)
-	_collecting_taps = false
-	print("  📊 Собрано тапов: ", _collected_taps.size(), " (ожидалось ", expected_count, ")")
-	
-	return _check_tap_pattern(sequence, _collected_taps)
+	return result
+
 
 # Проверяет количество тапов и интервалы внутри каждой пчёлки
 func _check_tap_pattern(sequence: Array, taps: Array) -> bool:
@@ -557,7 +604,6 @@ func _check_tap_pattern(sequence: Array, taps: Array) -> bool:
 	
 	# 1. Количество должно совпасть
 	if taps.size() != expected_count:
-		print("  ❌ Неверное количество тапов")
 		return false
 	
 	# 2. Проверяем интервалы внутри bee
@@ -566,16 +612,13 @@ func _check_tap_pattern(sequence: Array, taps: Array) -> bool:
 		var card = sequence[i]
 		if card == "hedgehog":
 			# Ёжик = 1 удар, без ограничений по времени
-			print("    карточка ", i + 1, " (hedgehog): тап #", tap_idx + 1)
 			tap_idx += 1
 		else:
 			# Пчёлка = 2 удара, между ними <= 0.6с
 			if tap_idx + 1 >= taps.size():
 				return false
 			var dt = taps[tap_idx + 1] - taps[tap_idx]
-			print("    карточка ", i + 1, " (bee): тапы #", tap_idx + 1, "+", tap_idx + 2, " dt=", dt)
 			if dt > 0.6:
-				print("  ❌ Bee слишком медленно")
 				return false
 			tap_idx += 2
 	

@@ -1,0 +1,182 @@
+[gd_scene format=3 uid="uid://e0ku8imwcgg7"]
+
+[ext_resource type="PackedScene" uid="uid://ur4hggi5nsam" path="res://scenes/lessons/base_lesson_1.tscn" id="1_a4wt1"]
+[ext_resource type="Script" uid="uid://boysjtnniuc4n" path="res://scripts/lesson_5.gd" id="2_m1qlk"]
+[ext_resource type="Texture2D" uid="uid://8fmr54ju53rs" path="res://assets/icon/finger.png" id="4_3i58s"]
+[ext_resource type="PackedScene" uid="uid://bg3virnepc3i0" path="res://scenes/bee_card.tscn" id="4_pyl6q"]
+[ext_resource type="PackedScene" uid="uid://cp6gfv476nw74" path="res://scenes/hedgehogCard.tscn" id="4_s8ive"]
+[ext_resource type="PackedScene" uid="uid://bof44is4ur360" path="res://scenes/stump.tscn" id="6_3i58s"]
+[ext_resource type="AudioStream" uid="uid://dv05wdwmpjeao" path="res://assets/sounds/lesson5/greetingRu.mp3" id="6_pyl6q"]
+[ext_resource type="Script" uid="uid://bqa4uscj1dmy7" path="res://scripts/finger.gd" id="6_rfis6"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pyl6q"]
+bg_color = Color(0.8552634, 0.6091828, 0.31056246, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.8784314, 0.48235294, 0, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3i58s"]
+bg_color = Color(0.8552634, 0.6091828, 0.31056246, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.8784314, 0.48235294, 0, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3po83"]
+bg_color = Color(0.2901961, 0.654902, 0.75686276, 0.21568628)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.62352943, 0.84705883, 0.85882354, 0.5529412)
+corner_radius_top_left = 250
+corner_radius_top_right = 250
+corner_radius_bottom_right = 250
+corner_radius_bottom_left = 250
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_x63s8"]
+bg_color = Color(0.23921569, 0.5411765, 0.8745098, 0.26666668)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.21960784, 0.6901961, 0.8784314, 0.18039216)
+corner_radius_top_left = 250
+corner_radius_top_right = 250
+corner_radius_bottom_right = 250
+corner_radius_bottom_left = 250
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rfis6"]
+bg_color = Color(0.28688124, 0.6502096, 0.78758895, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.19607843, 0.4862745, 0.7019608, 1)
+corner_radius_top_left = 50
+corner_radius_top_right = 50
+corner_radius_bottom_right = 50
+corner_radius_bottom_left = 50
+expand_margin_left = 30.0
+expand_margin_top = 10.0
+expand_margin_right = 30.0
+expand_margin_bottom = 10.0
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
+[node name="Lesson1" unique_id=1921475603 instance=ExtResource("1_a4wt1")]
+script = ExtResource("2_m1qlk")
+
+[node name="RepeatButton" parent="MarginContainer/VBoxContainer/PanelContainer/HBoxContainer" parent_id_path=PackedInt32Array(1683751841) index="0" unique_id=823475134]
+theme_override_styles/pressed = SubResource("StyleBoxFlat_pyl6q")
+theme_override_styles/hover = SubResource("StyleBoxFlat_3i58s")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_pyl6q")
+
+[node name="PersonsContainer" parent="MarginContainer/VBoxContainer" parent_id_path=PackedInt32Array(815305948) index="1" unique_id=1618720116]
+theme_override_constants/separation = 50
+
+[node name="UshasticContainer" parent="MarginContainer/VBoxContainer/PersonsContainer" index="0" unique_id=1460492550]
+custom_minimum_size = Vector2(100, 200)
+
+[node name="CardsContainerVBox" type="VBoxContainer" parent="MarginContainer/VBoxContainer/PersonsContainer" index="1" unique_id=417670090]
+layout_mode = 2
+
+[node name="CardsContainerHBox" type="HBoxContainer" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox" index="0" unique_id=791807993]
+custom_minimum_size = Vector2(1110, 214)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Hedgehog_Card_Container" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="0" unique_id=93412644 instance=ExtResource("4_s8ive")]
+layout_mode = 2
+
+[node name="Hedgehog_Card_Container2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="1" unique_id=149900210 instance=ExtResource("4_s8ive")]
+layout_mode = 2
+
+[node name="Hedgehog_Card_Container3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="2" unique_id=530779499 instance=ExtResource("4_s8ive")]
+layout_mode = 2
+
+[node name="Hedgehog_Card_Container4" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="3" unique_id=2040237530 instance=ExtResource("4_s8ive")]
+layout_mode = 2
+
+[node name="Bee_Card_Container3" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="4" unique_id=1868413248 instance=ExtResource("4_pyl6q")]
+visible = false
+layout_mode = 2
+
+[node name="Bee_Card_Container" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="5" unique_id=1196718677 instance=ExtResource("4_pyl6q")]
+visible = false
+layout_mode = 2
+
+[node name="Bee_Card_Container2" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="6" unique_id=424099465 instance=ExtResource("4_pyl6q")]
+visible = false
+layout_mode = 2
+
+[node name="Bee_Card_Container4" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox" index="7" unique_id=219641829 instance=ExtResource("4_pyl6q")]
+visible = false
+layout_mode = 2
+
+[node name="Control" type="Control" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox" index="1" unique_id=1242095147]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+
+[node name="StumpButton" type="Button" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox" index="2" unique_id=2014996221]
+custom_minimum_size = Vector2(400, 400)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_styles/normal = SubResource("StyleBoxFlat_3po83")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_3po83")
+theme_override_styles/hover = SubResource("StyleBoxFlat_3po83")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_x63s8")
+
+[node name="Stump" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/StumpButton" index="0" unique_id=2082325934 instance=ExtResource("6_3i58s")]
+position = Vector2(195, 186)
+scale = Vector2(1.1, 1.1)
+
+[node name="Finger" type="Control" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/StumpButton" index="1" unique_id=1013896444]
+custom_minimum_size = Vector2(100, 109)
+anchors_preset = 0
+offset_left = 175.0
+offset_top = -69.0
+offset_right = 275.0
+offset_bottom = 40.0
+script = ExtResource("6_rfis6")
+
+[node name="TextureRect" type="TextureRect" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/StumpButton/Finger" index="0" unique_id=1282842807]
+custom_minimum_size = Vector2(100, 109)
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+texture = ExtResource("4_3i58s")
+
+[node name="Spacer" type="Control" parent="MarginContainer/VBoxContainer/PersonsContainer" index="2" unique_id=1182895633]
+visible = false
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+
+[node name="CustomButtom" parent="MarginContainer" parent_id_path=PackedInt32Array(1191065956) index="1" unique_id=922711477]
+theme_override_styles/pressed = SubResource("StyleBoxFlat_rfis6")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rfis6")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_rfis6")
+
+[node name="VoicePlayer" type="AudioStreamPlayer" parent="." index="5" unique_id=1056645520]
+stream = ExtResource("6_pyl6q")
