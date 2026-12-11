@@ -50,15 +50,6 @@ var _default_sfx_stream: AudioStream
 
 
 # ============================================================
-# ⭐ УТИЛИТА: ИМЯ ФАЙЛА ИЗ AUDIOSTREAM
-# ============================================================
-func _stream_name(player: AudioStreamPlayer) -> String:
-	if player == null or player.stream == null:
-		return "<null>"
-	return player.stream.resource_path.get_file()
-
-
-# ============================================================
 # ⭐ УТИЛИТА: ЖДЁТ ТАП, НО НЕ ДОЛЬШЕ timeout СЕКУНД
 # Возвращает true, если тап случился, false — если истёк таймаут.
 # ВАЖНО: выходит СРАЗУ по тапу, а не ждёт полный таймаут.
@@ -230,7 +221,7 @@ func _on_start_button_pressed():
 
 
 # ============================================================
-# ⭐ ОДИН РАУНД ВИКТОРИНЫ
+# ⭐ ОДИН РАУНД ВИКТОРИНЫ (по 2 карточки)
 # ============================================================
 func _run_tap_check_round(chosen_combo: Array):
 	cards_container_h_box.modulate.a = 1.0
@@ -276,7 +267,7 @@ func _run_tap_check_round(chosen_combo: Array):
 
 
 # ============================================================
-# ⭐ МОРКОВКИ И ПОБЕДА
+# ⭐ МОРКОВКИ
 # ============================================================
 func color_next_carrot():
 	if carrots_collected == 0:
@@ -306,6 +297,9 @@ func animate_carrot_pop(carrot_node: Control):
 	tween.tween_property(carrot_node, "scale", Vector2(1.0, 1.0), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+# ============================================================
+# ⭐ ПОБЕДА → СВОБОДНЫЙ РЕЖИМ
+# ============================================================
 func trigger_victory():
 	_set_stump_locked(true)
 	confetti_particles.emitting = true
@@ -316,7 +310,93 @@ func trigger_victory():
 	await get_tree().create_timer(1.5).timeout
 	await play_voice_1("hoorayRu.mp3")
 	await play_voice_1("freeRu.mp3")
+	
+	# ⭐ Свободный режим: 5 раундов по 3 карточки
+	await _run_free_mode()
+	
 	_set_stump_locked(false)
+
+
+# ============================================================
+# ⭐ СВОБОДНЫЙ РЕЖИМ: 5 раундов по 3 карточки
+# Без морковок, без конфетти. Только successRu / failRu.
+# ============================================================
+func _run_free_mode():
+	const FREE_ROUNDS = 5
+	var combinations_3 = [
+		["hedgehog", "hedgehog", "hedgehog"],
+		["hedgehog", "hedgehog", "bee"],
+		["hedgehog", "bee", "hedgehog"],
+		["hedgehog", "bee", "bee"],
+		["bee", "hedgehog", "hedgehog"],
+		["bee", "hedgehog", "bee"],
+		["bee", "bee", "hedgehog"],
+		["bee", "bee", "bee"]
+	]
+	
+	var last_combo = []
+	for round_idx in range(FREE_ROUNDS):
+		# Не повторяем ту же комбинацию два раза подряд
+		var chosen_combo = combinations_3.pick_random()
+		var guard = 0
+		while chosen_combo == last_combo and guard < 10:
+			chosen_combo = combinations_3.pick_random()
+			guard += 1
+		last_combo = chosen_combo
+		
+		await _run_free_round(chosen_combo)
+		
+		# Скрываем карточки перед следующим раундом
+		cards_container_h_box.modulate.a = 0.0
+		await get_tree().create_timer(0.3).timeout
+
+
+# Один раунд свободного режима: показ 3 карточек → протапывание.
+# Верно → successRu + прыжок. Неверно → failRu + палец, повтор раунда.
+func _run_free_round(chosen_combo: Array):
+	cards_container_h_box.modulate.a = 1.0
+	show_cards(chosen_combo)
+	
+	# Озвучка по одной карточке
+	for i in range(chosen_combo.size()):
+		if i > 0:
+			await get_tree().create_timer(0.2).timeout
+		if chosen_combo[i] == "hedgehog":
+			await play_voice("hedgehogRu.mp3")
+		else:
+			await play_voice("beeRu.mp3")
+	
+	await get_tree().create_timer(1.5).timeout
+	
+	while true:
+		_set_stump_locked(false)
+		_start_stump_pulse()
+		
+		var correct = await _wait_for_card_sequence(chosen_combo)
+		
+		_set_stump_locked(true)
+		_stop_stump_pulse()
+		
+		if correct:
+			await play_voice_1("successRu.mp3")
+			if ushastic.has_method("jump_ushastic"):
+				ushastic.jump_ushastic()
+			await get_tree().create_timer(0.5).timeout
+			return
+		else:
+			await play_voice_1("failRu.mp3")
+			await get_tree().create_timer(0.5).timeout
+			
+			# Палец показывает правильный ритм по каждой карточке
+			for expected in chosen_combo:
+				if expected == "hedgehog":
+					finger.show_single_knock(false)
+				else:
+					finger.show_double_knock(false)
+				await finger.finger_tween.finished
+			
+			finger.hide_hint()
+			await get_tree().create_timer(0.3).timeout
 
 
 # ============================================================
