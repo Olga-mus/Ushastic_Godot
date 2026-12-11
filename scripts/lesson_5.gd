@@ -140,7 +140,14 @@ func _on_start_button_pressed():
 	
 	# --- ШАГ 4: один удар ---
 	await play_voice("oneKnockRu.mp3")
-	print("Ждем ОДИН медленный удар по пеньку для Ежика...")
+	
+	# ⭐ ПАЛЕЦ ПОКАЗЫВАЕТ ОДИН УДАР (демонстрация)
+	print("Показываем пальцем ОДИН удар для Ежика...")
+	finger.show_single_knock()
+	await finger.finger_tween.finished
+	await get_tree().create_timer(0.5).timeout
+	
+	print("Теперь ждем ОДИН медленный удар по пеньку для Ежика...")
 	_start_stump_pulse()
 	_set_stump_locked(false)
 	await _wait_for_single_knock()
@@ -152,7 +159,14 @@ func _on_start_button_pressed():
 	
 	# --- ШАГ 5: два удара ---
 	await play_voice("twoKnockRu.mp3")
-	print("Ждем два быстрых удара по пеньку для Пчелок...")
+	
+	# ⭐ ПАЛЕЦ ПОКАЗЫВАЕТ ДВА БЫСТРЫХ УДАРА (демонстрация)
+	print("Показываем пальцем ДВА удара для Пчелок...")
+	finger.show_double_knock()
+	await finger.finger_tween.finished
+	await get_tree().create_timer(0.5).timeout
+	
+	print("Теперь ждем два быстрых удара по пеньку для Пчелок...")
 	_start_stump_pulse()
 	_set_stump_locked(false)
 	await _wait_for_double_knock()
