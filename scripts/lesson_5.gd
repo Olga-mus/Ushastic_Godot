@@ -13,6 +13,7 @@ extends Control
 @onready var stump_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/StumpButton
 @onready var finger: Control = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/StumpButton/Finger
 @onready var spacer: Control = $MarginContainer/VBoxContainer/PersonsContainer/Spacer
+@onready var repeat_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/RepeatButton
 
 const HEDGEHOG_SCENE = preload("res://scenes/hedgehogCard.tscn")
 const BEE_SCENE = preload("res://scenes/bee_card.tscn")
@@ -43,6 +44,9 @@ var _stump_pulse_tween: Tween
 # ⭐ ДЛЯ ВИКТОРИНЫ: сбор тапов и проверка паттерна
 var _collecting_taps: bool = false
 var _collected_taps: Array = []   # времена тапов в секундах
+
+# ⭐ Флаг «Повтор»: ребёнок нажал кнопку — нужно переиграть последовательность
+var _repeat_requested: bool = false
 
 # ⭐ «Родной» звук sfx_player из сцены (bump.mp3) — чтобы морковка играла его,
 # а не «залипший» da/taka от intro
@@ -77,6 +81,24 @@ func _wait_for_tap_or_timeout(timeout: float) -> bool:
 
 
 # ============================================================
+# ⭐ КНОПКА «ПОВТОР»
+# ============================================================
+
+# ⭐ Включить/выключить кнопку «Повтор» (и сбросить «зависший» флаг)
+func _set_repeat_enabled(enabled: bool):
+	repeat_button.disabled = not enabled
+	if enabled:
+		repeat_button.modulate = Color(1, 1, 1, 1)
+	else:
+		repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0)
+		_repeat_requested = false  # ⭐ сбрасываем накопленный клик
+
+# ⭐ Колбэк кнопки «Повтор»
+func _on_repeat_button_pressed():
+	_repeat_requested = true
+
+
+# ============================================================
 # ⭐ ИНИЦИАЛИЗАЦИЯ
 # ============================================================
 func _ready() -> void:
@@ -105,6 +127,10 @@ func _ready() -> void:
 	
 	# ⭐ Запоминаем «родной» звук SFX — именно его будет играть морковка
 	_default_sfx_stream = sfx_player.stream
+	
+	# ⭐ Кнопка «Повтор» — подключение и изначальная блокировка
+	repeat_button.pressed.connect(_on_repeat_button_pressed)
+	_set_repeat_enabled(false)
 
 
 # ============================================================
@@ -189,12 +215,11 @@ func _on_start_button_pressed():
 	await get_tree().create_timer(0.3).timeout
 	
 	# ============================================================
-	# ⭐ ШАГ 7: ВИКТОРИНА — 3 раунда по 2 карточки
+	# ⭐ ШАГ 7: ВИКТОРИНА — 3 раунда по 2 карточки (без повторов)
 	# ============================================================
 	await play_voice("2cardRu.mp3")
 	
 	# ⭐ Пул комбинаций — перемешиваем один раз, потом берём по одной
-	# Так одна и та же комбинация не выпадет дважды
 	var combo_pool = [
 		["hedgehog", "hedgehog"],
 		["hedgehog", "bee"],
@@ -206,7 +231,6 @@ func _on_start_button_pressed():
 	carrots_collected = 0
 	
 	for round_idx in range(MAX_CARROWS):
-		# Берём следующую комбинацию из пула (без повторов)
 		var chosen_combo = combo_pool[round_idx]
 		
 		await _run_tap_check_round(chosen_combo)
@@ -231,6 +255,9 @@ func _run_tap_check_round(chosen_combo: Array):
 	cards_container_h_box.modulate.a = 1.0
 	show_cards(chosen_combo)
 	
+	# ⭐ Кнопка «Повтор» доступна во время этого раунда
+	_set_repeat_enabled(true)
+	
 	# Озвучка по одной карточке
 	for i in range(chosen_combo.size()):
 		if i > 0:
@@ -252,13 +279,14 @@ func _run_tap_check_round(chosen_combo: Array):
 		_stop_stump_pulse()
 		
 		if correct:
+			# ⭐ Раунд пройден — повтор больше не нужен
+			_set_repeat_enabled(false)
 			return
 		else:
 			await play_voice_1("failRu.mp3")
 			
 			await get_tree().create_timer(0.5).timeout
 			
-			# Палец показывает правильный ритм — без скрытия между карточками
 			for expected in chosen_combo:
 				if expected == "hedgehog":
 					finger.show_single_knock(false)
@@ -291,7 +319,6 @@ func color_next_carrot():
 
 
 func animate_carrot_pop(carrot_node: Control):
-	# Явно восстанавливаем «родной» SFX, чтобы не играл залипший da/taka
 	sfx_player.stream = _default_sfx_stream
 	sfx_player.play()
 	
@@ -305,6 +332,7 @@ func animate_carrot_pop(carrot_node: Control):
 # ⭐ ПОБЕДА → СВОБОДНЫЙ РЕЖИМ
 # ============================================================
 func trigger_victory():
+	_set_repeat_enabled(false)   # ⭐ на время победы повтор не нужен
 	_set_stump_locked(true)
 	confetti_particles.emitting = true
 	if ushastic.has_method("jump_ushastic"):
@@ -315,7 +343,6 @@ func trigger_victory():
 	await play_voice_1("hoorayRu.mp3")
 	await play_voice_1("freeRu.mp3")
 	
-	# ⭐ Свободный режим
 	await _run_free_mode()
 	
 	_set_stump_locked(false)
@@ -324,7 +351,6 @@ func trigger_victory():
 # ============================================================
 # ⭐ СВОБОДНЫЙ РЕЖИМ для 3–5 лет
 # 2 раунда по 3 карточки + 4 раунда по 4 карточки = 6 раундов
-# Без морковок, без конфетти. Только successRu / failRu.
 # ============================================================
 func _run_free_mode():
 	const ROUNDS_3 = 2
@@ -332,7 +358,6 @@ func _run_free_mode():
 	
 	var last_combo = []
 	
-	# --- Разминка: 2 раунда по 3 карточки ---
 	for i in range(ROUNDS_3):
 		var chosen_combo = _generate_random_combo(3)
 		var guard = 0
@@ -344,9 +369,8 @@ func _run_free_mode():
 		await _run_free_round(chosen_combo)
 		
 		cards_container_h_box.modulate.a = 0.0
-		await get_tree().create_timer(0.6).timeout   # ⭐ пауза 0.6с — ребёнку нужно «выдохнуть»
+		await get_tree().create_timer(0.6).timeout
 	
-	# --- Основная сложность: 4 раунда по 4 карточки ---
 	for i in range(ROUNDS_4):
 		var chosen_combo = _generate_random_combo(4)
 		var guard = 0
@@ -363,8 +387,8 @@ func _run_free_mode():
 
 # ⭐ Генерирует случайную последовательность из N карточек.
 # Фильтры для 3–5 лет:
-#   - не больше 2 пчёлок подряд (иначе 3+ bee подряд = стресс)
-#   - хотя бы один ёжик (иначе 4 bee = 8 быстрых тапов — тяжело)
+#   - не больше 2 пчёлок подряд
+#   - хотя бы один ёжик
 func _generate_random_combo(n: int) -> Array:
 	var combo: Array = []
 	var types = ["hedgehog", "bee"]
@@ -385,11 +409,13 @@ func _generate_random_combo(n: int) -> Array:
 	return combo
 
 
-# Один раунд свободного режима: показ карточек → протапывание.
-# Верно → successRu + прыжок. Неверно → failRu + палец, повтор раунда.
+# Один раунд свободного режима
 func _run_free_round(chosen_combo: Array):
 	cards_container_h_box.modulate.a = 1.0
 	show_cards(chosen_combo)
+	
+	# ⭐ Кнопка «Повтор» доступна во время этого раунда
+	_set_repeat_enabled(true)
 	
 	# Озвучка по одной карточке
 	for i in range(chosen_combo.size()):
@@ -412,6 +438,7 @@ func _run_free_round(chosen_combo: Array):
 		_stop_stump_pulse()
 		
 		if correct:
+			_set_repeat_enabled(false)  # ⭐ повтор больше не нужен
 			await play_voice_1("successRu.mp3")
 			if ushastic.has_method("jump_ushastic"):
 				ushastic.jump_ushastic()
@@ -421,7 +448,6 @@ func _run_free_round(chosen_combo: Array):
 			await play_voice_1("failRu.mp3")
 			await get_tree().create_timer(0.5).timeout
 			
-			# Палец показывает правильный ритм по каждой карточке
 			for expected in chosen_combo:
 				if expected == "hedgehog":
 					finger.show_single_knock(false)
@@ -462,7 +488,6 @@ func _stop_stump_pulse():
 
 # ============================================================
 # ⭐ ЗНАКОМСТВО: ОДИН УДАР
-# С таймаутом 5с — если ребёнок не нажимает, палец показывает удар.
 # ============================================================
 func _wait_for_single_knock():
 	finger.hide_hint()
@@ -480,7 +505,6 @@ func _wait_for_single_knock():
 		now = Time.get_ticks_msec() / 1000.0
 		
 		if not got_tap:
-			# ⭐ Таймаут — ребёнок не нажимает, показываем как надо
 			finger.show_single_knock()
 			await finger.finger_tween.finished
 			await get_tree().create_timer(0.5).timeout
@@ -489,13 +513,11 @@ func _wait_for_single_knock():
 		
 		last_activity = now
 		
-		# ⭐ Проверяем, не будет ли второго удара (он превратит ёжика в «двойной»)
 		var got_second = await _wait_for_tap_or_timeout(DOUBLE_TAP_WINDOW)
 		
 		_set_stump_locked(true)
 		
 		if got_second:
-			# Был двойной — просим один
 			await get_tree().create_timer(1.0).timeout
 			finger.show_single_knock()
 			await finger.finger_tween.finished
@@ -505,7 +527,6 @@ func _wait_for_single_knock():
 			last_activity = Time.get_ticks_msec() / 1000.0
 			continue
 		
-		# Одиночный — успех
 		finger.hide_hint()
 		await get_tree().create_timer(1.0).timeout
 		_play_sound("res://assets/sounds/lesson3/da.mp3")
@@ -514,7 +535,6 @@ func _wait_for_single_knock():
 
 # ============================================================
 # ⭐ ЗНАКОМСТВО: ДВА УДАРА
-# С таймаутом 5с — если ребёнок не нажимает, палец показывает двойной удар.
 # ============================================================
 func _wait_for_double_knock():
 	finger.hide_hint()
@@ -541,30 +561,23 @@ func _wait_for_double_knock():
 			last_activity = now
 			
 			if first_tap_time == -1.0:
-				# Это первый удар
 				first_tap_time = now
 			else:
-				# Возможный второй удар
 				if now - first_tap_time <= DOUBLE_TAP_WINDOW:
-					# ✅ УСПЕХ
 					_set_stump_locked(true)
 					finger.hide_hint()
 					await get_tree().create_timer(1.0).timeout
 					_play_sound("res://assets/sounds/lesson3/taka.mp3")
 					return
 				else:
-					# Слишком поздно — считаем новым первым ударом
 					first_tap_time = now
 		else:
-			# --- Таймаут ---
 			if first_tap_time == -1.0:
-				# ⭐ Совсем нет тапов — показываем как надо
 				finger.show_double_knock()
 				await finger.finger_tween.finished
 				await get_tree().create_timer(0.5).timeout
 				last_activity = Time.get_ticks_msec() / 1000.0
 			else:
-				# Был первый тап, но второго не дождались — показываем подсказку
 				finger.show_double_knock()
 				await finger.finger_tween.finished
 				await get_tree().create_timer(0.5).timeout
@@ -639,8 +652,8 @@ func _on_tap_collector():
 
 
 # Собирает ВСЕ тапы до тишины, потом проверяет паттерн.
-# Если ребёнок вообще не нажимает за 5с — палец показывает полный ритм,
-# сбор тапов начинается заново.
+# Если нажали «Повтор» — переигрывает последовательность и начинает сбор заново.
+# Если ребёнок вообще не нажимает за 5с — палец показывает полный ритм.
 func _wait_for_card_sequence(sequence: Array) -> bool:
 	finger.hide_hint()
 	
@@ -667,11 +680,18 @@ func _wait_for_card_sequence(sequence: Array) -> bool:
 		var last_count = 0
 		var first_tap_seen = false
 		var need_hint = false
+		var repeat_hint = false     # ⭐ нажали «Повтор»
 		
 		while true:
 			await get_tree().create_timer(0.1).timeout
 			var now = Time.get_ticks_msec() / 1000.0
 			var tap_count = _collected_taps.size()
+			
+			# ⭐ Нажата кнопка «Повтор» — прерываем сбор и переигрываем последовательность
+			if _repeat_requested:
+				_repeat_requested = false
+				repeat_hint = true
+				break
 			
 			if tap_count != last_count:
 				last_count = tap_count
@@ -693,8 +713,17 @@ func _wait_for_card_sequence(sequence: Array) -> bool:
 		stump_button.pressed.disconnect(_on_tap_collector)
 		_collecting_taps = false
 		
-		if need_hint:
-			# ⭐ Ребёнок не нажимает — показываем полный ритм пальцем
+		if repeat_hint:
+			# ⭐ Переигрываем всю последовательность и начинаем сбор заново
+			for card in sequence:
+				if card == "hedgehog":
+					await play_voice("hedgehogRu.mp3")
+				else:
+					await play_voice("beeRu.mp3")
+				await get_tree().create_timer(0.2).timeout
+			await get_tree().create_timer(0.3).timeout
+			continue
+		elif need_hint:
 			for expected in sequence:
 				if expected == "hedgehog":
 					finger.show_single_knock(false)
@@ -725,10 +754,8 @@ func _check_tap_pattern(sequence: Array, taps: Array) -> bool:
 	for i in range(sequence.size()):
 		var card = sequence[i]
 		if card == "hedgehog":
-			# Ёжик = 1 удар, без ограничений по времени
 			tap_idx += 1
 		else:
-			# Пчёлка = 2 удара, между ними <= 0.6с
 			if tap_idx + 1 >= taps.size():
 				return false
 			var dt = taps[tap_idx + 1] - taps[tap_idx]
