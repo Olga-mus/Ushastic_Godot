@@ -17,6 +17,7 @@ extends Control
 
 const HEDGEHOG_SCENE = preload("res://scenes/hedgehogCard.tscn")
 const BEE_SCENE = preload("res://scenes/bee_card.tscn")
+const KNOCK_SOUND = preload("res://assets/sounds/lesson5/knock.mp3")   # ⭐ звук удара
 
 @onready var body_one: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot1/body
 @onready var tail_one: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot1/tail
@@ -597,10 +598,14 @@ func _wait_for_double_knock():
 # ⭐ ВСПОМОГАТЕЛЬНЫЕ
 # ============================================================
 func _animate_knock():
+	# ⭐ Звук удара по пеньку — на каждый тап
+	sfx_player.stream = KNOCK_SOUND
+	sfx_player.play()
+	
+	# Визуальная «отдача» пенька
 	var squash = create_tween()
 	squash.tween_property(stump_button, "scale", Vector2(1.2, 0.8), 0.1)
 	squash.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.2)
-
 
 func _play_sound(path: String):
 	if ResourceLoader.exists(path):
