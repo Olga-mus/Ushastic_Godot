@@ -161,6 +161,7 @@ func _on_start_button_pressed():
 	await play_voice("watchStumpRu.mp3")
 	await pause_between_replica()
 	
+	
 	# --- ШАГ 4: один удар ---
 	await play_voice("oneKnockRu.mp3")
 	
@@ -217,7 +218,11 @@ func _on_start_button_pressed():
 	# ============================================================
 	# ⭐ ШАГ 7: ВИКТОРИНА — 3 раунда по 2 карточки (без повторов)
 	# ============================================================
+	await play_voice("taskRu.mp3")
+	await pause_between_replica()
 	await play_voice("2cardRu.mp3")
+	await pause_between_replica()
+
 	
 	# ⭐ Пул комбинаций — перемешиваем один раз, потом берём по одной
 	var combo_pool = [
@@ -261,7 +266,7 @@ func _run_tap_check_round(chosen_combo: Array):
 	# Озвучка по одной карточке
 	for i in range(chosen_combo.size()):
 		if i > 0:
-			await get_tree().create_timer(0.2).timeout
+			await get_tree().create_timer(0.5).timeout
 		if chosen_combo[i] == "hedgehog":
 			await play_voice("hedgehogRu.mp3")
 		else:
@@ -341,7 +346,10 @@ func trigger_victory():
 	await victory_player.finished
 	await get_tree().create_timer(1.5).timeout
 	await play_voice_1("hoorayRu.mp3")
+	await get_tree().create_timer(1.5).timeout
 	await play_voice_1("freeRu.mp3")
+	await pause_between_replica()
+
 	
 	await _run_free_mode()
 	
@@ -420,7 +428,7 @@ func _run_free_round(chosen_combo: Array):
 	# Озвучка по одной карточке
 	for i in range(chosen_combo.size()):
 		if i > 0:
-			await get_tree().create_timer(0.2).timeout
+			await get_tree().create_timer(0.5).timeout
 		if chosen_combo[i] == "hedgehog":
 			await play_voice("hedgehogRu.mp3")
 		else:
@@ -720,8 +728,8 @@ func _wait_for_card_sequence(sequence: Array) -> bool:
 					await play_voice("hedgehogRu.mp3")
 				else:
 					await play_voice("beeRu.mp3")
-				await get_tree().create_timer(0.2).timeout
-			await get_tree().create_timer(0.3).timeout
+				await get_tree().create_timer(0.3).timeout
+			await get_tree().create_timer(0.5).timeout
 			continue
 		elif need_hint:
 			for expected in sequence:
@@ -764,3 +772,4 @@ func _check_tap_pattern(sequence: Array, taps: Array) -> bool:
 			tap_idx += 2
 	
 	return true
+	
