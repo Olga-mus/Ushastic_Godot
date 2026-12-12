@@ -35,6 +35,9 @@ var current_task_sequence: Array[String] = []
 var carrots_collected: int = 0 
 const MAX_CARROWS: int = 3   
 
+# ⭐ Отдельный плеер для звука удаления карточки
+var delete_sfx_player: AudioStreamPlayer
+
 var lesson_stage: int = 1 # 1 - игра, 2 - свободный режим  
 
 # ⭐ КОНСТАНТЫ ЦВЕТОВ ДЛЯ МОРКОВОК
@@ -68,6 +71,12 @@ func _ready() -> void:
 	
 	# ⭐ Выключаем салют
 	confetti_particles.emitting = false
+	
+	# ⭐ Создаём плеер для звука удаления
+	delete_sfx_player = AudioStreamPlayer.new()
+	
+	delete_sfx_player.stream = load("res://assets/sounds/lesson3/deleteCard.mp3")
+	add_child(delete_sfx_player)
 
 func _on_start_button_pressed():
 	start_button.hide() 
@@ -175,10 +184,21 @@ func _stage_8_drag_game():
 # ============================================================
 
 func clear_slots():
+	var had_cards = false
 	for slot in top_slots_container.get_children():
 		if slot.current_card:
 			slot.current_card.queue_free()
 			slot.current_card = null
+			had_cards = true
+
+	if had_cards:
+		if delete_sfx_player == null:
+			print("ОШИБКА: delete_sfx_player == null")
+		elif delete_sfx_player.stream == null:
+			print("ОШИБКА: звук удаления не загрузился! Проверьте путь: res://assets/sounds/lesson3/deleteCard.mp3")
+		else:
+			print("Играю звук удаления, длина: ", delete_sfx_player.stream.get_length())
+			delete_sfx_player.play()
 
 func color_next_carrot():
 	if carrots_collected == 0:
