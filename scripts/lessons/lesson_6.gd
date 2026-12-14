@@ -4,7 +4,8 @@ extends Control
 # Персонажи: Ушастик (центр), Лиса (слева), Волк (справа).
 # Механика: Ушастик загадывает ноту. Ребёнок слушает лису и волка,
 # перетаскивает фиолетовую нотку к тому, кто спел так же.
-# Для детей 3–5 лет: ноты фиксируются на урок, лиса всегда выше волка.
+# Основное задание: 3 раунда с морковками.
+# Свободный режим: 3 бонусных раунда с новыми случайными парами нот.
 # ============================================================
 
 # ------------------------------------------------------------
@@ -43,12 +44,15 @@ const PIANO_DIR := "res://assets/sounds/lesson4/piano/"
 const NOTE_NAMES := ["C", "D", "E", "F", "G", "A", "B"]
 
 # Минимальный интервал между волком и лисой: 2 = терция (например, C–E)
-# Максимальный интервал: 6 (септима C–B). Если нужно мягче — поставь 4 или 5.
+# Максимальный интервал: 6 (септима C–B)
 const MIN_STEP := 2
 const MAX_STEP := 6
 
-# Количество раундов = количество морковок
+# Количество раундов основного задания = количество морковок
 const MAX_CARROWS: int = 3
+
+# Количество раундов в свободном режиме
+const MAX_FREE_ROUNDS: int = 3
 
 # Цвета пустых и заполненных морковок
 const BODY_EMPTY_COLOR = Color(1.0, 0.6, 0.0, 0.3)
@@ -59,13 +63,13 @@ const TAIL_FILLED_COLOR = Color(0.2, 0.8, 0.2, 1.0)
 # ------------------------------------------------------------
 # ПЕРЕМЕННЫЕ ЛОГИКИ
 # ------------------------------------------------------------
-# Зафиксированные на весь урок ноты персонажей
+# Зафиксированные на текущий раунд/урок ноты персонажей
 var wolf_note_path: String = ""
 var fox_note_path: String = ""
 
 # Текущая загадка Ушастика
 var target_note_path: String = ""
-var target_character: String = ""        # "fox" или "wolf"
+var target_character: String = ""          # "fox" или "wolf"
 var previous_target_character: String = "" # Кто был загадан в прошлом раунде
 
 # Отдельный плеер для проигрывания нот (чтобы не прерывать голос Ушастика)
@@ -80,8 +84,10 @@ var note_original_position: Vector2
 
 # Состояние раундов
 var carrots_collected: int = 0
+var free_rounds_played: int = 0 # Сколько раундов свободного режима уже запущено
 var is_task_active: bool = false
-var is_busy: bool = false # Блокирует ввод во время анимаций и диалогов
+var is_free_mode: bool = false
+var is_busy: bool = false       # Блокирует ввод во время анимаций и диалогов
 
 
 # ============================================================
@@ -132,7 +138,6 @@ func _ready() -> void:
 	confetti_particles.emitting = false
 
 	# Один раз выбираем случайную пару нот: волк ниже, лиса выше.
-	# Внутри урока они больше не меняются!
 	pick_random_contrasting_notes()
 
 
@@ -159,7 +164,7 @@ func set_button_text(text_value: String) -> void:
 
 
 # ============================================================
-# ВЫБОР СЛУЧАЙНЫХ НОТ ДЛЯ ЛИСЫ И ВОЛКА (ОДИН РАЗ НА УРОК)
+# ВЫБОР СЛУЧАЙНЫХ НОТ ДЛЯ ЛИСЫ И ВОЛКА
 # ============================================================
 func pick_random_contrasting_notes() -> void:
 	var available := []
@@ -197,7 +202,7 @@ func pick_random_contrasting_notes() -> void:
 	wolf_note_path = pair[0].path
 	fox_note_path = pair[1].path
 
-	print("🎵 Ноты урока (зафиксированы): Волк (ниже) = ",
+	print("🎵 Ноты (зафиксированы на раунд): Волк (ниже) = ",
 		wolf_note_path.get_file(), ", Лиса (выше) = ", fox_note_path.get_file())
 
 
@@ -205,7 +210,7 @@ func pick_random_contrasting_notes() -> void:
 # ВЫБОР ЗАГАДКИ УШАСТИКА НА РАУНД
 # ============================================================
 func select_target_note() -> void:
-	# В первом раунде выбираем случайно, во втором и третьем — противоположного,
+	# В первом раунде выбираем случайно, в следующих — противоположного персонажа,
 	# чтобы одна и та же нота не выпадала два раза подряд
 	var next_character := ""
 	if previous_target_character == "":
@@ -239,8 +244,7 @@ func _on_start_button_pressed() -> void:
 	await play_voice("greetingRu.mp3")
 	await pause_between_replica()
 
-	# 2. Знакомство с лисой: Ушастик говорит, лиса становится активной,
-	# ждём клика ребёнка, лиса играет свою ноту
+	# 2. Знакомство с лисой
 	await play_voice("foxRu.mp3")
 	await pause_between_replica()
 	set_character_active(fox_button, true)
@@ -249,7 +253,7 @@ func _on_start_button_pressed() -> void:
 	set_character_active(fox_button, false)
 	await pause_between_replica()
 
-	# 3. Знакомство с волком — та же логика
+	# 3. Знакомство с волком
 	await play_voice("wolfRu.mp3")
 	await pause_between_replica()
 	set_character_active(wolf_button, true)
@@ -275,15 +279,16 @@ func show_task_button() -> void:
 
 
 # ============================================================
-# ЭТАП 2: ЗАДАНИЕ (3 РАУНДА)
+# ЭТАП 2: ЗАДАНИЕ (3 РАУНДА С МОРКОВКАМИ)
 # ============================================================
 func _on_task_button_pressed() -> void:
 	print("--- Нажата кнопка Задание ---")
 	start_button.hide()
 
 	is_task_active = true
+	is_free_mode = false
 	carrots_collected = 0
-	previous_target_character = "" # Сбрасываем историю загадок
+	previous_target_character = ""
 
 	# Ушастик объясняет задание
 	await play_voice("taskRu.mp3")
@@ -293,7 +298,7 @@ func _on_task_button_pressed() -> void:
 	await _start_quiz_round()
 
 
-# Запуск нового раунда задания
+# Запуск нового раунда основного задания
 func _start_quiz_round() -> void:
 	is_busy = true
 	can_drag_note = false
@@ -303,7 +308,7 @@ func _start_quiz_round() -> void:
 	set_character_active(wolf_button, false)
 	set_character_active(repeat_button, false)
 
-	# Выбираем, кого загадывает Ушастик (ноты персонажей уже зафиксированы)
+	# Выбираем, кого загадывает Ушастик (ноты персонажей зафиксированы на урок)
 	select_target_note()
 
 	# Возвращаем нотку Ушастику и делаем её полностью видимой
@@ -325,10 +330,80 @@ func _start_quiz_round() -> void:
 	print("Раунд ", carrots_collected + 1, ". Загадана нота: ", target_character)
 
 
-# Кнопка повтора: пульсирует нотку прозрачностью (без изменения размера) и играет загадку
+# ============================================================
+# СВОБОДНЫЙ РЕЖИМ (3 РАУНДА)
+# ============================================================
+
+# Запуск свободного раунда: новая случайная пара нот, новая загадка, без морковок
+func _start_free_round() -> void:
+	is_busy = true
+	can_drag_note = false
+
+	set_character_active(fox_button, false)
+	set_character_active(wolf_button, false)
+	set_character_active(repeat_button, false)
+
+	# В свободном режиме каждый раунд генерируем новую пару нот:
+	# волк ниже, лиса выше
+	pick_random_contrasting_notes()
+
+	# Выбираем, кого загадывает Ушастик
+	select_target_note()
+
+	# Увеличиваем счётчик сыгранных свободных раундов
+	free_rounds_played += 1
+
+	return_note_to_original()
+	note.modulate = Color(1, 1, 1, 1)
+	note.show()
+
+	await play_target_note()
+	await pause_between_replica()
+
+	set_character_active(fox_button, true)
+	set_character_active(wolf_button, true)
+	set_character_active(repeat_button, true)
+	can_drag_note = true
+	is_busy = false
+
+	print("Свободный раунд ", free_rounds_played, "/", MAX_FREE_ROUNDS,
+		". Загадана нота: ", target_character)
+
+
+# Завершение свободного режима после 3-х раундов
+func _finish_free_mode() -> void:
+	print("Свободный режим завершён (", MAX_FREE_ROUNDS, " раунда). Урок окончен!")
+
+	is_free_mode = false
+	is_task_active = false
+	can_drag_note = false
+	is_busy = true
+
+	# Прячем нотку и блокируем повтор
+	note.hide()
+	set_character_active(repeat_button, false)
+
+	# Лиса и волк остаются активными — можно просто слушать их ноты
+	set_character_active(fox_button, true)
+	set_character_active(wolf_button, true)
+
+	# Финальная радость Ушастика и голос
+	if ushastic.has_method("jump_ushastic"):
+		ushastic.jump_ushastic()
+#Пока оставляем эту реплику, потом поменяем
+	await play_voice_1("hoorayRu.mp3")
+
+	is_busy = false
+
+
+# ============================================================
+# КНОПКА ПОВТОРА
+# ============================================================
 func _on_repeat_button_pressed() -> void:
 	print("Повтор загаданной ноты")
-	if target_note_path == "" or is_busy or not is_task_active:
+
+	# Работает и в задании, и в свободном режиме
+	if target_note_path == "" or is_busy or (not is_task_active and not is_free_mode):
 		return
 
 	note.modulate = Color(1, 1, 1, 1)
@@ -367,12 +442,10 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			var mouse_pos := get_global_mouse_position()
-			# Если кликнули по нотке — начинаем перетаскивание
 			if note.get_global_rect().has_point(mouse_pos):
 				start_note_drag()
 				get_viewport().set_input_as_handled()
 		elif is_dragging_note:
-			# Отпустили кнопку мыши — завершаем перетаскивание
 			finish_note_drag()
 			get_viewport().set_input_as_handled()
 
@@ -403,7 +476,6 @@ func finish_note_drag() -> void:
 	elif wolf_button.get_global_rect().has_point(mouse_pos):
 		give_note_to_character("wolf", wolf_button)
 	else:
-		# Отпустили мимо — просто возвращаем нотку на место
 		return_note_to_original()
 
 
@@ -428,7 +500,6 @@ func give_note_to_character(chosen_character: String, target_button: Button) -> 
 	tween.tween_property(note, "modulate:a", 0.0, 0.25)
 	await tween.finished
 
-	# Нотка «исчезла» внутри персонажа
 	note.hide()
 
 	# Проверяем, совпало ли с загадкой Ушастика
@@ -439,7 +510,7 @@ func give_note_to_character(chosen_character: String, target_button: Button) -> 
 
 
 # ============================================================
-# ОБРАБОТКА ВЕРНОГО И НЕВЕРНОГО ОТВЕТА (логика из урока 4)
+# ОБРАБОТКА ВЕРНОГО И НЕВЕРНОГО ОТВЕТА
 # ============================================================
 func _handle_correct_answer(chosen_character: String) -> void:
 	print("Верно! Нотка отдана: ", chosen_character)
@@ -451,15 +522,22 @@ func _handle_correct_answer(chosen_character: String) -> void:
 	# Голосовое подтверждение
 	await play_voice_1("successRu.mp3")
 
-	# Закрашиваем следующую морковку и проигрываем звук поп
+	# В свободном режиме: без морковок, но строго 3 раунда
+	if is_free_mode:
+		await get_tree().create_timer(1.0).timeout
+		if free_rounds_played < MAX_FREE_ROUNDS:
+			await _start_free_round()
+		else:
+			await _finish_free_mode()
+		return
+
+	# Основное задание: закрашиваем морковку
 	color_next_carrot()
 	await get_tree().create_timer(1.0).timeout
 
 	if carrots_collected >= MAX_CARROWS:
-		# Все 3 раунда пройдены — запускаем победу
 		trigger_victory()
 	else:
-		# Небольшая пауза и следующий раунд
 		await get_tree().create_timer(1.0).timeout
 		await _start_quiz_round()
 
@@ -568,9 +646,9 @@ func animate_carrot_pop(carrot_node: Control) -> void:
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-# Праздник в конце урока: конфетти, музыка победы, голос, свободный режим
+# Праздник в конце основного задания: конфетти, музыка победы, голос, свободный режим
 func trigger_victory() -> void:
-	print("УРОК ПРОЙДЕН! Праздник начался!")
+	print("ОСНОВНОЕ ЗАДАНИЕ ПРОЙДЕНО! Праздник начался!")
 
 	can_drag_note = false
 	is_busy = true
@@ -594,20 +672,25 @@ func trigger_victory() -> void:
 	await get_tree().create_timer(1.5).timeout
 	await play_voice_1("hoorayRu.mp3")
 
-	# Переход в свободный режим
+	# Переход в свободный режим (3 раунда)
 	await free_mode()
 
 
-# Свободная игра после победы: можно слушать лису и волка
+# Свободная игра после победы: 3 раунда с новыми парами нот
 func free_mode() -> void:
-	await play_voice_1("freeRu.mp3")
-	print("Свободный режим! Играем в своё удовольствие.")
+	print("Свободный режим! Играем в своё удовольствие (", MAX_FREE_ROUNDS, " раунда).")
 
-	set_character_active(fox_button, true)
-	set_character_active(wolf_button, true)
-	set_character_active(repeat_button, true)
-	can_drag_note = false
-	is_busy = false
+	is_free_mode = true
+	is_task_active = true
+	carrots_collected = MAX_CARROWS # Чтобы точно не сработала победа повторно
+	free_rounds_played = 0          # Сброс счётчика свободных раундов
+	confetti_particles.emitting = false
+
+	await play_voice_1("freeRu.mp3")
+	await get_tree().create_timer(0.5).timeout
+
+	# Запускаем первый свободный раунд
+	await _start_free_round()
 
 
 # ============================================================
