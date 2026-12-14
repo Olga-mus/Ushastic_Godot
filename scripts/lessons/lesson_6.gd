@@ -6,6 +6,7 @@ extends Control
 @onready var fox_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/FoxButton
 @onready var wolf_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/WolfButton
 @onready var note: TextureRect = $MarginContainer/VBoxContainer/PersonsContainer/UshasticContainer/Note
+@onready var repeat_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/RepeatButton
 
 const PIANO_DIR := "res://assets/sounds/lesson4/piano/"
 
@@ -23,6 +24,13 @@ var target_note_path: String = ""
 var target_character: String = "" # "fox" или "wolf"
 var note_player: AudioStreamPlayer
 
+# Переменные для перетаскивания нотки
+var can_drag_note: bool = false
+var is_dragging_note: bool = false
+var drag_offset: Vector2 = Vector2.ZERO
+var note_original_parent: Node
+var note_original_position: Vector2
+
 
 func _ready() -> void:
 	print("--- Урок загружен ---")
@@ -31,22 +39,30 @@ func _ready() -> void:
 	note_player = AudioStreamPlayer.new()
 	add_child(note_player)
 
-	# Подключаем сигналы в коде (с проверкой, чтобы не подключить дважды)
+	# Запоминаем, где нотка жила изначально
+	note_original_parent = note.get_parent()
+	note_original_position = note.position
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE # клики ловим вручную через _input
+
+	# Подключаем сигналы в коде
 	if not start_button.pressed.is_connected(_on_start_button_pressed):
 		start_button.pressed.connect(_on_start_button_pressed)
 	if not wolf_button.pressed.is_connected(_on_wolf_button_pressed):
 		wolf_button.pressed.connect(_on_wolf_button_pressed)
 	if not fox_button.pressed.is_connected(_on_fox_button_pressed):
 		fox_button.pressed.connect(_on_fox_button_pressed)
+	if not repeat_button.pressed.is_connected(_on_repeat_button_pressed):
+		repeat_button.pressed.connect(_on_repeat_button_pressed)
 
 	# Прячем персонажей и нотку до старта
 	fox_button.hide()
 	wolf_button.hide()
 	note.hide()
 
-	# Блокируем кнопки лисы и волка на старте
+	# Блокируем кнопки лисы, волка и повтор в начале
 	set_character_active(fox_button, false)
 	set_character_active(wolf_button, false)
+	set_character_active(repeat_button, false)
 
 	# Выбираем случайные контрастные ноты
 	pick_random_contrasting_notes()
@@ -57,13 +73,11 @@ func set_character_active(button: Button, active: bool) -> void:
 	if active:
 		button.modulate = Color(1.0, 1.0, 1.0, button.modulate.a)
 	else:
-		# Неактивный персонаж приглушён, чтобы ребёнок видел, кого можно нажать
 		button.modulate = Color(0.65, 0.65, 0.65, button.modulate.a)
 
 
 func set_button_text(text_value: String) -> void:
 	start_button.text = text_value
-	# Если CustomButtom — это кнопка с дочерним Label, обновляем и его
 	for child in start_button.get_children():
 		if child is Label:
 			child.text = text_value
@@ -93,7 +107,6 @@ func pick_random_contrasting_notes() -> void:
 	for a in available.size():
 		for b in range(a + 1, available.size()):
 			var linear_diff: int = abs(available[a].idx - available[b].idx)
-			# Расстояние по кругу, чтобы B и C тоже считались соседями
 			var circular_diff: int = min(linear_diff, total_notes - linear_diff)
 
 			if circular_diff >= MIN_STEP and circular_diff <= MAX_STEP:
@@ -105,7 +118,6 @@ func pick_random_contrasting_notes() -> void:
 
 	var pair = pairs.pick_random()
 
-	# Случайно распределяем, кому какая нота
 	if randi() % 2 == 0:
 		wolf_note_path = pair[0].path
 		fox_note_path = pair[1].path
@@ -118,7 +130,6 @@ func pick_random_contrasting_notes() -> void:
 
 
 func select_target_note() -> void:
-	# Запоминаем, чью ноту загадал Ушастик
 	if randi() % 2 == 0:
 		target_character = "fox"
 		target_note_path = fox_note_path
@@ -134,7 +145,7 @@ func _on_start_button_pressed() -> void:
 	start_button.hide()
 
 	show_characters_smoothly()
-	await get_tree().create_timer(0.5).timeout # Ждём, пока персонажи проявятся
+	await get_tree().create_timer(0.5).timeout
 
 	# 1. Приветствие
 	await play_voice("greetingRu.mp3")
@@ -145,7 +156,6 @@ func _on_start_button_pressed() -> void:
 	await pause_between_replica()
 	set_character_active(fox_button, true)
 
-	# Ждём клика по лисе
 	await fox_button.pressed
 	set_character_active(fox_button, false)
 	await pause_between_replica()
@@ -155,7 +165,6 @@ func _on_start_button_pressed() -> void:
 	await pause_between_replica()
 	set_character_active(wolf_button, true)
 
-	# Ждём клика по волку
 	await wolf_button.pressed
 	set_character_active(wolf_button, false)
 	await pause_between_replica()
@@ -179,23 +188,42 @@ func _on_task_button_pressed() -> void:
 	print("--- Нажата кнопка Задание ---")
 	start_button.hide()
 
-	# Запоминаем ноту лисы или волка для загадки
 	select_target_note()
 
-	# Ушастик говорит задание
 	await play_voice("taskRu.mp3")
 	await pause_between_replica()
 
-	# Показываем фиолетовую нотку и поём загаданную ноту
 	note.show()
 	await play_target_note()
 	await pause_between_replica()
 
-	# --- СЛЕДУЮЩИЙ ШАГ: ожидание ответа ребёнка ---
-	# Здесь можно разблокировать кнопки лисы и волка для выбора ответа:
+	# Разблокируем лису, волка и кнопку повтора; разрешаем тащить нотку
 	set_character_active(fox_button, true)
 	set_character_active(wolf_button, true)
+	set_character_active(repeat_button, true)
+	can_drag_note = true
+
 	print("Задание озвучено. Загадана нота: ", target_character)
+
+
+func _on_repeat_button_pressed() -> void:
+	print("Повтор загаданной ноты")
+	if target_note_path == "":
+		return
+
+	# Пульсация без изменения размера — через прозрачность (modulate)
+	note.modulate = Color(1, 1, 1, 1)
+	var tween = create_tween()
+	tween.set_loops() # пульсирует, пока играет нота
+	tween.tween_property(note, "modulate:a", 0.4, 0.25)
+	tween.tween_property(note, "modulate:a", 1.0, 0.25)
+
+	await play_target_note()
+
+	# Останавливаем пульсацию и возвращаем обычный вид
+	if tween.is_valid():
+		tween.kill()
+	note.modulate = Color(1, 1, 1, 1)
 
 
 func play_target_note() -> void:
@@ -207,6 +235,64 @@ func play_target_note() -> void:
 	note_player.play()
 	await note_player.finished
 
+
+# --- ПЕРЕТАСКИВАНИЕ НОТКИ ---
+
+func _input(event: InputEvent) -> void:
+	if not can_drag_note or not note.visible:
+		return
+
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			var mouse_pos := get_global_mouse_position()
+			if note.get_global_rect().has_point(mouse_pos):
+				start_note_drag()
+				get_viewport().set_input_as_handled()
+		elif is_dragging_note:
+			finish_note_drag()
+			get_viewport().set_input_as_handled()
+
+	elif event is InputEventMouseMotion and is_dragging_note:
+		note.global_position = get_global_mouse_position() - drag_offset
+		get_viewport().set_input_as_handled()
+
+
+func start_note_drag() -> void:
+	is_dragging_note = true
+	drag_offset = get_global_mouse_position() - note.global_position
+	note_original_position = note.position
+
+	# Переносим нотку на корень, чтобы контейнеры не мешали движению
+	if note.get_parent() != self:
+		note.reparent(self, true)
+
+
+func finish_note_drag() -> void:
+	is_dragging_note = false
+	var mouse_pos := get_global_mouse_position()
+
+	if fox_button.get_global_rect().has_point(mouse_pos):
+		check_answer("fox")
+	elif wolf_button.get_global_rect().has_point(mouse_pos):
+		check_answer("wolf")
+
+	return_note_to_original()
+
+
+func check_answer(chosen_character: String) -> void:
+	if chosen_character == target_character:
+		print("Верно!")
+	else:
+		print("Неверно!")
+
+
+func return_note_to_original() -> void:
+	if note.get_parent() != note_original_parent:
+		note.reparent(note_original_parent, false)
+	note.position = note_original_position
+
+
+# --- КЛИКИ ПО ПЕРСОНАЖАМ (ПРОСЛУШИВАНИЕ) ---
 
 func _on_wolf_button_pressed() -> void:
 	print("Клик по волку")
@@ -226,7 +312,6 @@ func play_character_note(button: Button, note_path: String) -> void:
 	note_player.stream = load(note_path)
 	note_player.play()
 
-	# Визуальный отклик через масштаб (не конфликтует с modulate)
 	var tween = create_tween()
 	button.scale = Vector2(1.08, 1.08)
 	tween.tween_property(button, "scale", Vector2(1.0, 1.0), 0.2)
