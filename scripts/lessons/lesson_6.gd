@@ -12,13 +12,15 @@ const PIANO_DIR := "res://assets/sounds/lesson4/piano/"
 # Порядок по высоте: До, Ре, Ми, Фа, Соль, Ля, Си
 const NOTE_NAMES := ["C", "D", "E", "F", "G", "A", "B"]
 
-# Минимальный интервал: 3 = кварта (до-фа)
-# Максимальный: 4 = квинта (до-соль), чтобы не было резких септим (до-си)
+# Минимальный интервал: 2 = терция (до-ми)
+# Максимальный: 6 — разрешает все интервалы кроме соседних (секунд)
 const MIN_STEP := 2
 const MAX_STEP := 6
 
 var wolf_note_path: String = ""
 var fox_note_path: String = ""
+var target_note_path: String = ""
+var target_character: String = "" # "fox" или "wolf"
 var note_player: AudioStreamPlayer
 
 
@@ -59,6 +61,14 @@ func set_character_active(button: Button, active: bool) -> void:
 		button.modulate = Color(0.65, 0.65, 0.65, button.modulate.a)
 
 
+func set_button_text(text_value: String) -> void:
+	start_button.text = text_value
+	# Если CustomButtom — это кнопка с дочерним Label, обновляем и его
+	for child in start_button.get_children():
+		if child is Label:
+			child.text = text_value
+
+
 func pick_random_contrasting_notes() -> void:
 	var available := []
 	var total_notes := NOTE_NAMES.size()
@@ -91,7 +101,8 @@ func pick_random_contrasting_notes() -> void:
 
 	if pairs.is_empty():
 		print("⚠️ Нет пар с нужным интервалом, берём противоположные ноты")
-	pairs.append([available[0], available[int(available.size() / 2.0)]])
+		pairs.append([available[0], available[int(available.size() / 2.0)]])
+
 	var pair = pairs.pick_random()
 
 	# Случайно распределяем, кому какая нота
@@ -106,8 +117,20 @@ func pick_random_contrasting_notes() -> void:
 		", Лиса = ", fox_note_path.get_file())
 
 
+func select_target_note() -> void:
+	# Запоминаем, чью ноту загадал Ушастик
+	if randi() % 2 == 0:
+		target_character = "fox"
+		target_note_path = fox_note_path
+	else:
+		target_character = "wolf"
+		target_note_path = wolf_note_path
+
+	print("🎯 Загадана нота: ", target_character, " -> ", target_note_path.get_file())
+
+
 func _on_start_button_pressed() -> void:
-	print("--- Нажата кнопка START ---")
+	print("--- Нажата кнопка Начать ---")
 	start_button.hide()
 
 	show_characters_smoothly()
@@ -121,26 +144,68 @@ func _on_start_button_pressed() -> void:
 	await play_voice("foxRu.mp3")
 	await pause_between_replica()
 	set_character_active(fox_button, true)
-	
+
 	# Ждём клика по лисе
 	await fox_button.pressed
-	set_character_active(fox_button, false) # Блокируем лису
+	set_character_active(fox_button, false)
 	await pause_between_replica()
 
 	# 3. Знакомство с волком
 	await play_voice("wolfRu.mp3")
 	await pause_between_replica()
 	set_character_active(wolf_button, true)
-	
+
 	# Ждём клика по волку
 	await wolf_button.pressed
-	set_character_active(wolf_button, false) # Блокируем волка
+	set_character_active(wolf_button, false)
 	await pause_between_replica()
 
-	# --- ДАЛЬШЕ ЗАГАДКА НОТЫ УШАСТИКА ---
-	print("Оба персонажа прослушаны, можно показывать нотку и загадывать звук.")
-	# note.show()
-	# await play_voice("ushastik_note.mp3") и т.д.
+	# 4. Перепривязываем кнопку на этап "Задание"
+	show_task_button()
+
+
+func show_task_button() -> void:
+	set_button_text("Задание")
+
+	if start_button.pressed.is_connected(_on_start_button_pressed):
+		start_button.pressed.disconnect(_on_start_button_pressed)
+	if not start_button.pressed.is_connected(_on_task_button_pressed):
+		start_button.pressed.connect(_on_task_button_pressed)
+
+	start_button.show()
+
+
+func _on_task_button_pressed() -> void:
+	print("--- Нажата кнопка Задание ---")
+	start_button.hide()
+
+	# Запоминаем ноту лисы или волка для загадки
+	select_target_note()
+
+	# Ушастик говорит задание
+	await play_voice("taskRu.mp3")
+	await pause_between_replica()
+
+	# Показываем фиолетовую нотку и поём загаданную ноту
+	note.show()
+	await play_target_note()
+	await pause_between_replica()
+
+	# --- СЛЕДУЮЩИЙ ШАГ: ожидание ответа ребёнка ---
+	# Здесь можно разблокировать кнопки лисы и волка для выбора ответа:
+	set_character_active(fox_button, true)
+	set_character_active(wolf_button, true)
+	print("Задание озвучено. Загадана нота: ", target_character)
+
+
+func play_target_note() -> void:
+	if target_note_path == "" or not ResourceLoader.exists(target_note_path):
+		print("⚠️ Целевая нота не найдена: ", target_note_path)
+		return
+
+	note_player.stream = load(target_note_path)
+	note_player.play()
+	await note_player.finished
 
 
 func _on_wolf_button_pressed() -> void:
@@ -161,10 +226,10 @@ func play_character_note(button: Button, note_path: String) -> void:
 	note_player.stream = load(note_path)
 	note_player.play()
 
-	# Визуальная вспышка при клике
+	# Визуальный отклик через масштаб (не конфликтует с modulate)
 	var tween = create_tween()
-	button.modulate = Color(1.2, 1.2, 1.2, button.modulate.a)
-	tween.tween_property(button, "modulate", Color(1.0, 1.0, 1.0, button.modulate.a), 0.25)
+	button.scale = Vector2(1.08, 1.08)
+	tween.tween_property(button, "scale", Vector2(1.0, 1.0), 0.2)
 
 
 func show_characters_smoothly() -> void:
