@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://comxdns1b7qsy"]
+
+[ext_resource type="PackedScene" uid="uid://c3stglpb06yl1" path="res://scenes/lessons/base_lesson_n.tscn" id="1_mi5gg"]
+[ext_resource type="Script" uid="uid://1eu5mvasvvb3" path="res://scripts/lessons/lesson_6.gd" id="2_gkt22"]
+[ext_resource type="Texture2D" uid="uid://dckcxfjuqgtol" path="res://assets/icon/note.png" id="2_gq0kn"]
+
+[node name="Lesson1" unique_id=1921475603 instance=ExtResource("1_mi5gg")]
+script = ExtResource("2_gkt22")
+
+[node name="Note" type="TextureRect" parent="MarginContainer/VBoxContainer/PersonsContainer/UshasticContainer" parent_id_path=PackedInt32Array(1460492550) index="1" unique_id=41280149]
+z_index = 10
+layout_mode = 0
+offset_left = 84.99999
+offset_top = 258.99997
+offset_right = 370.0
+offset_bottom = 544.0
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("2_gq0kn")
+
+[node name="VoicePlayer" type="AudioStreamPlayer" parent="." index="5" unique_id=431370850]
+
+[connection signal="pressed" from="MarginContainer/CustomButtom" to="." method="_on_start_button_pressed"]

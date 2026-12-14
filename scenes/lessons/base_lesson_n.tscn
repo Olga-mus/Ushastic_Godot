@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://c3stglpb06yl1"]
 
-[ext_resource type="PackedScene" uid="uid://ur4hggi5nsam" path="res://scenes/lessons/base_lesson_1.tscn" id="1_a4wt1"]
-[ext_resource type="Texture2D" uid="uid://cnqyss8ccuvqc" path="res://assets/hole/hole.png" id="2_erkgs"]
-[ext_resource type="PackedScene" uid="uid://bu5cdwrplh4ji" path="res://scenes/wolf.tscn" id="3_erkgs"]
-[ext_resource type="PackedScene" uid="uid://ds5hg7dqwa0bx" path="res://scenes/fox.tscn" id="3_m1qlk"]
-[ext_resource type="Texture2D" uid="uid://b48402ysf03wt" path="res://assets/tree/tree.png" id="4_3i58s"]
+[ext_resource type="PackedScene" uid="uid://ur4hggi5nsam" path="res://scenes/lessons/base_lesson_1.tscn" id="1_hk7ow"]
+[ext_resource type="Texture2D" uid="uid://cnqyss8ccuvqc" path="res://assets/hole/hole.png" id="2_2vd6d"]
+[ext_resource type="PackedScene" uid="uid://ds5hg7dqwa0bx" path="res://scenes/fox.tscn" id="3_scf5d"]
+[ext_resource type="Texture2D" uid="uid://b48402ysf03wt" path="res://assets/tree/tree.png" id="4_qtlty"]
+[ext_resource type="PackedScene" uid="uid://bu5cdwrplh4ji" path="res://scenes/wolf.tscn" id="5_qkov7"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ut6ft"]
 bg_color = Color(0.2901961, 0.654902, 0.75686276, 0.21568628)
@@ -54,7 +54,7 @@ corner_radius_top_right = 250
 corner_radius_bottom_right = 250
 corner_radius_bottom_left = 250
 
-[node name="Lesson1" unique_id=1921475603 instance=ExtResource("1_a4wt1")]
+[node name="Lesson1" unique_id=1921475603 instance=ExtResource("1_hk7ow")]
 
 [node name="FoxButton" type="Button" parent="MarginContainer/VBoxContainer/PersonsContainer" parent_id_path=PackedInt32Array(1618720116) index="0" unique_id=1343550809]
 custom_minimum_size = Vector2(500, 500)
@@ -77,11 +77,11 @@ grow_horizontal = 2
 grow_vertical = 2
 scale = Vector2(1.1, 1.1)
 mouse_filter = 2
-texture = ExtResource("2_erkgs")
+texture = ExtResource("2_2vd6d")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Fox" parent="MarginContainer/VBoxContainer/PersonsContainer/FoxButton" index="1" unique_id=1956578970 instance=ExtResource("3_m1qlk")]
+[node name="Fox" parent="MarginContainer/VBoxContainer/PersonsContainer/FoxButton" index="1" unique_id=1956578970 instance=ExtResource("3_scf5d")]
 position = Vector2(196, 268)
 scale = Vector2(1.3, 1.3)
 
@@ -105,10 +105,10 @@ offset_bottom = 2.0
 grow_horizontal = 2
 grow_vertical = 2
 scale = Vector2(1.1, 1.1)
-texture = ExtResource("4_3i58s")
+texture = ExtResource("4_qtlty")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Wolf" parent="MarginContainer/VBoxContainer/PersonsContainer/WolfButton" index="1" unique_id=221557134 instance=ExtResource("3_erkgs")]
+[node name="Wolf" parent="MarginContainer/VBoxContainer/PersonsContainer/WolfButton" index="1" unique_id=221557134 instance=ExtResource("5_qkov7")]
 position = Vector2(216, 284)
 scale = Vector2(1.3, 1.3)
