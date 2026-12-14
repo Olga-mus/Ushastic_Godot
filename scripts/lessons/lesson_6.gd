@@ -194,6 +194,7 @@ func _on_task_button_pressed() -> void:
 	await pause_between_replica()
 
 	note.show()
+	note.modulate = Color(1, 1, 1, 1)
 	await play_target_note()
 	await pause_between_replica()
 
@@ -214,13 +215,12 @@ func _on_repeat_button_pressed() -> void:
 	# Пульсация без изменения размера — через прозрачность (modulate)
 	note.modulate = Color(1, 1, 1, 1)
 	var tween = create_tween()
-	tween.set_loops() # пульсирует, пока играет нота
+	tween.set_loops()
 	tween.tween_property(note, "modulate:a", 0.4, 0.25)
 	tween.tween_property(note, "modulate:a", 1.0, 0.25)
 
 	await play_target_note()
 
-	# Останавливаем пульсацию и возвращаем обычный вид
 	if tween.is_valid():
 		tween.kill()
 	note.modulate = Color(1, 1, 1, 1)
@@ -272,18 +272,57 @@ func finish_note_drag() -> void:
 	var mouse_pos := get_global_mouse_position()
 
 	if fox_button.get_global_rect().has_point(mouse_pos):
-		check_answer("fox")
+		give_note_to_character("fox", fox_button)
 	elif wolf_button.get_global_rect().has_point(mouse_pos):
-		check_answer("wolf")
+		give_note_to_character("wolf", wolf_button)
+	else:
+		return_note_to_original()
 
-	return_note_to_original()
+
+func give_note_to_character(chosen_character: String, target_button: Button) -> void:
+	# Блокируем всё на время анимации
+	can_drag_note = false
+	set_character_active(fox_button, false)
+	set_character_active(wolf_button, false)
+	set_character_active(repeat_button, false)
+
+	# Центр персонажа, куда полетит нотка
+	var target_center: Vector2 = target_button.get_global_rect().get_center()
+	var target_pos: Vector2 = target_center - note.size * 0.5
+
+	# Нотка летит к персонажу и растворяется
+	var tween = create_tween().set_parallel(true)
+	tween.tween_property(note, "global_position", target_pos, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(note, "modulate:a", 0.0, 0.25)
+	await tween.finished
+
+	# Нотка "исчезла" внутри персонажа
+	note.hide()
+
+	var is_correct := check_answer(chosen_character)
+
+	if is_correct:
+		# Нотка отдана — остаётся скрытой, ждём следующего этапа
+		print("Нотка отдана ", chosen_character)
+	else:
+		# Через паузу возвращаем нотку Ушастику, чтобы можно было попробовать снова
+		await get_tree().create_timer(0.8).timeout
+		return_note_to_original()
+		note.modulate = Color(1, 1, 1, 1)
+		note.show()
+		set_character_active(fox_button, true)
+		set_character_active(wolf_button, true)
+		set_character_active(repeat_button, true)
+		can_drag_note = true
 
 
-func check_answer(chosen_character: String) -> void:
+func check_answer(chosen_character: String) -> bool:
 	if chosen_character == target_character:
 		print("Верно!")
+		return true
 	else:
 		print("Неверно!")
+		return false
 
 
 func return_note_to_original() -> void:
