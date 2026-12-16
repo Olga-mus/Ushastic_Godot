@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://bn3ekfgpdqlnc"]
+
+[ext_resource type="Texture2D" uid="uid://creit25yry4ar" path="res://assets/swing/swing_stick.png" id="1_5j76a"]
+[ext_resource type="Texture2D" uid="uid://c4mdh1alrtrev" path="res://assets/swing/swing_side_part.png" id="2_3i5m2"]
+[ext_resource type="Texture2D" uid="uid://d3pkmcu04dxis" path="res://assets/swing/swing_crossbar.png" id="3_em5y1"]
+[ext_resource type="PackedScene" uid="uid://n2wat3xljd14" path="res://scenes/board.tscn" id="4_3i5m2"]
+
+[sub_resource type="Animation" id="Animation_3i5m2"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SwingPivot:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [-1.5707964]
+}
+
+[sub_resource type="Animation" id="Animation_em5y1"]
+resource_name = "swing"
+length = 4.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SwingPivot:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1, 2, 3, 4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [-1.5707964, 0.0, 1.5707964, 0.0, -1.5707964]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_5kxr6"]
+_data = {
+&"RESET": SubResource("Animation_3i5m2"),
+&"swing": SubResource("Animation_em5y1")
+}
+
+[node name="SwingSet" type="Node2D" unique_id=1574731181]
+
+[node name="Part_left" type="Sprite2D" parent="." unique_id=876084801]
+texture = ExtResource("2_3i5m2")
+
+[node name="Part_right" type="Sprite2D" parent="." unique_id=218346757]
+position = Vector2(544, 0)
+texture = ExtResource("2_3i5m2")
+
+[node name="Crossbar" type="Sprite2D" parent="." unique_id=8265737]
+position = Vector2(272, -128)
+texture = ExtResource("3_em5y1")
+
+[node name="SwingPivot" type="Node2D" parent="." unique_id=6106371]
+position = Vector2(274, -103)
+rotation = -1.5707964
+
+[node name="Stick" type="Sprite2D" parent="SwingPivot" unique_id=1280570403]
+position = Vector2(-1, 76)
+texture = ExtResource("1_5j76a")
+
+[node name="Board" parent="SwingPivot" unique_id=1688699936 instance=ExtResource("4_3i5m2")]
+offset_left = -50.0
+offset_top = 160.0
+offset_right = 50.0
+offset_bottom = 240.0
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=754451770]
+libraries/ = SubResource("AnimationLibrary_5kxr6")

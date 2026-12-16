@@ -155,11 +155,15 @@ offset_top = 258.99997
 offset_right = 370.0
 offset_bottom = 544.0
 scale = Vector2(0.7, 0.7)
+mouse_filter = 0
 texture = ExtResource("2_gq0kn")
 
 [node name="WolfButton" parent="MarginContainer/VBoxContainer/PersonsContainer" parent_id_path=PackedInt32Array(1618720116) index="2" unique_id=2014996221]
 theme_override_styles/pressed = SubResource("StyleBoxFlat_nmt1n")
 theme_override_styles/hover = SubResource("StyleBoxFlat_6sakk")
+
+[node name="tree" parent="MarginContainer/VBoxContainer/PersonsContainer/WolfButton" index="0" unique_id=2130472027]
+mouse_filter = 2
 
 [node name="CustomButtom" parent="MarginContainer" parent_id_path=PackedInt32Array(1191065956) index="1" unique_id=922711477]
 theme_override_styles/pressed = SubResource("StyleBoxFlat_jr30k")
