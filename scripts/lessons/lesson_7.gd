@@ -30,7 +30,10 @@ func _on_start_button_pressed() -> void:
 
 	swing_set.get_node("SwingPivot/Board/Panel/MarginContainer").hide()
 	swing_set.get_node("SwingPivot").rotation = 0.0
-
+# 4. Реплика про качели
+	await play_ushastik_voice("watchSwingRu.mp3")
+	#анимация качелей
+	await swing_set.swing_set(2)
 
 	# --- ДАЛЬШЕ ЛОГИКА УРОКА ---
 	# Например, запуск качания качелей, знакомство с ёжиком/пчёлками и т.д.
