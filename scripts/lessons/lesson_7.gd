@@ -2,24 +2,20 @@ extends Control
 
 # ============================================================
 # УРОК 7: «Качели в лесу» (Ёжик и пчёлки)
-# Логика:
-# 1. Приветствие Ушастика.
-# 2. Плавное появление Ушастика, пустых качелей, пенька и контейнера карточек.
-# 3. Качели качаются пустыми (2 цикла).
-# 4. Реплика про ёжика → на сиденье появляется ёжик → показываются 4 карточки ёжиков.
-# 5. Качели качаются 2 цикла просто так (без карточек и звука).
-# 6. 2 цикла с пульсацией карточек: на 1 и 3 сек каждого цикла
-#    - вспыхивает белый фон сиденья качелей;
-#    - пульсирует ёжик внутри очередной карточки (1, 2, 3, 4);
-#    - звучит da.mp3.
-# 7. Повтор: ещё 2 цикла с пульсацией карточек и da (1–4).
 # ============================================================
 
 # ------------------------------------------------------------
 # КОНСТАНТЫ
 # ------------------------------------------------------------
-# Полная длительность пульсации ёжика (половина — увеличение, половина — возврат)
 const CARD_PULSE_DURATION := 0.4
+
+const SOUND_DIR_LESSON7 := "res://assets/sounds/lesson7/"
+const SOUND_DIR_LESSON1 := "res://assets/sounds/lesson1/"
+const SOUND_DIR_LESSON3 := "res://assets/sounds/lesson3/"
+const SOUND_DIR_LESSON5 := "res://assets/sounds/lesson5/"
+
+# Количество одновременно звучащих SFX-плееров
+const SFX_POOL_SIZE := 4
 
 # ------------------------------------------------------------
 # ССЫЛКИ НА УЗЛЫ СЦЕНЫ
@@ -29,7 +25,6 @@ const CARD_PULSE_DURATION := 0.4
 @onready var swing_set: Node2D = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/SwingSet
 @onready var stump_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/StumpButton
 @onready var voice_player: AudioStreamPlayer = $VoicePlayer
-@onready var sfx_player: AudioStreamPlayer = $SfxPlayer
 
 @onready var cards_container_v_box: VBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox
 @onready var cards_container_h_box: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox
@@ -45,12 +40,11 @@ const CARD_PULSE_DURATION := 0.4
 # ------------------------------------------------------------
 # ПЕРЕМЕННЫЕ ЛОГИКИ
 # ------------------------------------------------------------
-# Хранилище активных Tween-анимаций пульсации по id внутреннего узла
 var _card_tweens: Dictionary = {}
-
-# Включает/выключает реакцию на тики качелей:
-# при false качели просто качаются, карточки не пульсируют и da не звучит
 var pulse_enabled: bool = false
+
+# Пул коротких звуков (da, knock и т.д.), чтобы они не прерывали друг друга
+var _sfx_pool: Array[AudioStreamPlayer] = []
 
 
 # ============================================================
@@ -58,6 +52,9 @@ var pulse_enabled: bool = false
 # ============================================================
 func _ready() -> void:
 	print("--- Урок 7 загружен ---")
+
+	# Создаём пул независимых плееров для коротких звуков
+	_init_sfx_pool()
 
 	# Прячем всё лишнее до нажатия «Начать»
 	cards_container_v_box.hide()
@@ -68,14 +65,43 @@ func _ready() -> void:
 	swing_set.show_none()
 	hide_all_cards()
 
-	# Подключаем сигнал тика качелей (через строковое имя —
-	# работает надёжно, даже когда переменная типизирована как Node2D)
+	# Подключаем сигнал тика качелей
 	if not swing_set.is_connected("swing_tick", _on_swing_tick):
 		swing_set.connect("swing_tick", _on_swing_tick)
 
-	# Подключаем кнопку «Начать» с защитой от двойного подключения
+	# Подключаем кнопку «Начать»
 	if not start_button.pressed.is_connected(_on_start_button_pressed):
 		start_button.pressed.connect(_on_start_button_pressed)
+
+	# Подключаем кнопку пенька
+	if not stump_button.pressed.is_connected(_on_stump_button_pressed):
+		stump_button.pressed.connect(_on_stump_button_pressed)
+
+
+# Создаёт несколько AudioStreamPlayer для полифонических SFX
+func _init_sfx_pool() -> void:
+	_sfx_pool.clear()
+	for i in SFX_POOL_SIZE:
+		var player := AudioStreamPlayer.new()
+		player.name = "SfxPoolPlayer_%d" % i
+		add_child(player)
+		_sfx_pool.append(player)
+
+
+# Берёт свободный плеер из пула (или первый занятый, если все заняты)
+func _get_free_sfx_player() -> AudioStreamPlayer:
+	for player in _sfx_pool:
+		if not player.playing:
+			return player
+	return _sfx_pool[0]
+
+
+# ============================================================
+# ОБРАБОТКА КЛИКА ПО ПЕНЬКУ
+# ============================================================
+func _on_stump_button_pressed() -> void:
+	print("--- Клик по пеньку ---")
+	play_knock_sound()
 
 
 # ============================================================
@@ -91,11 +117,11 @@ func _on_start_button_pressed() -> void:
 	# 2. Плавно показываем Ушастика, качели, пенёк и контейнер карточек
 	show_elements_smoothly()
 
-	# 3. Сбрасываем качели: на сиденье пусто, угол 0
+	# 3. Сбрасываем качели
 	swing_set.show_none()
 	swing_set.reset_swing()
 
-	# 4. Реплика про качели + показ качания пустых качелей (2 цикла)
+	# 4. Реплика про качели + качание пустых качелей (2 цикла)
 	await play_ushastik_voice("watchSwingRu.mp3")
 	pulse_enabled = false
 	await swing_set.swing_set(2)
@@ -103,53 +129,51 @@ func _on_start_button_pressed() -> void:
 	# 5. Реплика про ёжика
 	await play_ushastik_voice("hedgehogSwingRu.mp3")
 
-	# 6. Сажаем ёжика на качели (фон при этом остаётся белым)
+	# 6. Сажаем ёжика на качели
 	await swing_set.show_hedgehog()
 
 	# 7. Показываем 4 карточки ёжиков
 	show_cards_group("hedgehog")
 	await get_tree().create_timer(0.5).timeout
 
-	# 8. Сначала 2 цикла просто качаем качели — без мигания карточек и da
+	# 8. 2 цикла простого качания
 	pulse_enabled = false
 	await swing_set.swing_set(2)
 
-	# 9. Затем 2 цикла с пульсацией:
-	# на 1 и 3 сек каждого цикла: вспышка фона сиденья, da.mp3, пульс ёжика в карточке (1–4)
+	# 9. 2 цикла с пульсацией (1–4)
 	pulse_enabled = true
 	await swing_set.swing_set(2)
 	pulse_enabled = false
 
-	# 10. Повтор: ещё 2 цикла с пульсацией (4 тика = 4 карточки)
+	# 10. Повтор 2 цикла с пульсацией (1–4)
 	pulse_enabled = true
 	await swing_set.swing_set(2)
 	pulse_enabled = false
 
-	# --- ДАЛЬШЕ ЛОГИКА УРОКА ---
-	# Когда дойдём до пчёлок, будет примерно так:
-	# await play_ushastik_voice("beeSwingRu.mp3")
-	# await swing_set.show_bee()
-	# show_cards_group("bee")
-	# pulse_enabled = true
-	# await swing_set.swing_set(4, [1.0, 2.0, 3.0, 4.0])
-	# pulse_enabled = false
+	# 11. Реплика «Повторяй за мной»
+	await play_ushastik_voice("repeatSwingRu.mp3")
+
+	# 12. Ещё 2 цикла с пульсацией (1–4)
+	pulse_enabled = true
+	await swing_set.swing_set(2)
+	pulse_enabled = false
+
+	# 13. И ещё 2 цикла с пульсацией (1–4)
+	pulse_enabled = true
+	await swing_set.swing_set(2)
+	pulse_enabled = false
 
 
 # ============================================================
-# РЕАКЦИЯ НА ТИКИ КАЧЕЛЕЙ (1 и 3 секунда каждого цикла)
+# РЕАКЦИЯ НА ТИКИ КАЧЕЛЕЙ
 # ============================================================
 func _on_swing_tick(cycle_idx: int, mark_time: float) -> void:
 	print("➡ _on_swing_tick: cycle_idx=", cycle_idx, " mark=", mark_time)
 
-	# Если пульсация выключена (например, на этапе простого качания) — выходим
 	if not pulse_enabled:
 		return
 
-	# Определяем номер тика внутри повтора:
-	# 1.0 сек -> первый (0), 3.0 сек -> второй (1)
 	var sub_idx := 0 if is_equal_approx(mark_time, 1.0) else 1
-
-	# Общий номер карточки за серию циклов: 0, 1, 2, 3
 	var card_idx := cycle_idx * 2 + sub_idx
 
 	if card_idx < 0 or card_idx >= hedgehog_cards.size():
@@ -159,25 +183,19 @@ func _on_swing_tick(cycle_idx: int, mark_time: float) -> void:
 	print("   пульсирует карточка #", card_idx + 1, ": ", card.name)
 
 	if card and card.visible:
-		# Короткая вспышка белого фона сиденья качелей
 		if swing_set.has_method("flash_active_character"):
 			swing_set.flash_active_character("hedgehog")
 
-		# Звук «да» на каждую подсвеченную карточку
 		play_da_sound()
-
-		# Пульсация ёжика внутри карточки
 		pulse_card(card)
 
 
 # ============================================================
-# ПУЛЬСАЦИЯ ЁЖИКА В КАРТОЧКЕ (как в hedgehogCard.gd)
+# ПУЛЬСАЦИЯ ЁЖИКА В КАРТОЧКЕ
 # ============================================================
 func pulse_card(card: Control) -> void:
-	# Поднимаем карточку поверх соседних на время пульсации
 	card.z_index = 1
 
-	# Ищем внутренний контейнер с ёжиком (MarginContainer/VBoxContainer)
 	var inner := card.get_node_or_null("MarginContainer/VBoxContainer") as Control
 	if not inner:
 		inner = card.find_child("VBoxContainer", true, false) as Control
@@ -185,24 +203,20 @@ func pulse_card(card: Control) -> void:
 		card.z_index = 0
 		return
 
-	# Если у этого контейнера уже идёт твин — останавливаем старый
 	var id := inner.get_instance_id()
 	if _card_tweens.has(id) and _card_tweens[id] and _card_tweens[id].is_valid():
 		_card_tweens[id].kill()
 
-	# Точка масштабирования — центр внутреннего контейнера с ёжиком
 	inner.pivot_offset = inner.size / 2.0
 
 	var tween := create_tween()
 	_card_tweens[id] = tween
 
-	# Плавное увеличение до 1.2 и возврат к 1.0 (как в animate_hedgehog)
 	tween.tween_property(inner, "scale", Vector2(1.2, 1.2), CARD_PULSE_DURATION * 0.5)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tween.tween_property(inner, "scale", Vector2(1.0, 1.0), CARD_PULSE_DURATION * 0.5)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
-	# После завершения возвращаем z_index и чистим словарь
 	tween.tween_callback(func() -> void:
 		card.z_index = 0
 		_card_tweens.erase(id)
@@ -231,14 +245,12 @@ func show_elements_smoothly() -> void:
 	tween.tween_property(stump_button, "modulate:a", 1.0, 0.4)
 
 
-# Скрыть все карточки в ряду
 func hide_all_cards() -> void:
 	cards_container_h_box.modulate.a = 0.0
 	for child in cards_container_h_box.get_children():
 		child.hide()
 
 
-# Показать карточки только одной группы: "hedgehog" или "bee"
 func show_cards_group(group: String) -> void:
 	cards_container_h_box.modulate.a = 1.0
 
@@ -249,12 +261,10 @@ func show_cards_group(group: String) -> void:
 		elif group == "bee":
 			child.visible = n.begins_with("bee")
 
-		# Сбрасываем возможные остатки пульсации
 		if child is Control:
 			_reset_card_visual(child)
 
 
-# Сброс визуального состояния карточки и её внутреннего ёжика
 func _reset_card_visual(card: Control) -> void:
 	var inner := card.get_node_or_null("MarginContainer/VBoxContainer") as Control
 	if not inner:
@@ -275,20 +285,31 @@ func _reset_card_visual(card: Control) -> void:
 # ============================================================
 # ЗВУКИ
 # ============================================================
-# Звук «да» на каждую подсвеченную карточку (из папки lesson3)
-func play_da_sound() -> void:
-	var path: String = "res://assets/sounds/lesson3/da.mp3"
+# Универсальный запуск короткого SFX без обрыва других звуков
+func play_sfx_from(dir_path: String, file_name: String) -> void:
+	var path := dir_path + file_name
 	if not ResourceLoader.exists(path):
 		print("⚠️ Звук не найден: ", path)
 		return
 
-	sfx_player.stream = load(path)
-	sfx_player.play()
+	var player := _get_free_sfx_player()
+	player.stream = load(path)
+	player.play()
+
+
+# Звук «да» (da.mp3 из lesson3)
+func play_da_sound() -> void:
+	play_sfx_from(SOUND_DIR_LESSON3, "da.mp3")
+
+
+# Звук стука по пеньку (knock.mp3 из lesson5)
+func play_knock_sound() -> void:
+	play_sfx_from(SOUND_DIR_LESSON5, "knock.mp3")
 
 
 # Реплики Ушастика из папки lesson7
 func play_ushastik_voice(file_name: String) -> void:
-	var path: String = "res://assets/sounds/lesson7/" + file_name
+	var path := SOUND_DIR_LESSON7 + file_name
 	if not ResourceLoader.exists(path):
 		print("⚠️ Звук не найден: ", path)
 		return
@@ -298,9 +319,9 @@ func play_ushastik_voice(file_name: String) -> void:
 	await voice_player.finished
 
 
-# Общие реплики успеха/провала/победы из папки lesson1
+# Общие реплики из папки lesson1
 func play_ushastik_voice_1(file_name: String) -> void:
-	var path: String = "res://assets/sounds/lesson1/" + file_name
+	var path := SOUND_DIR_LESSON1 + file_name
 	if not ResourceLoader.exists(path):
 		print("⚠️ Звук не найден: ", path)
 		return
