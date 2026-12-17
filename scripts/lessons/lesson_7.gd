@@ -10,10 +10,16 @@ extends Control
 # 5. Качели качаются 2 цикла просто так (без карточек и звука).
 # 6. 2 цикла с пульсацией карточек: на 1 и 3 сек каждого цикла
 #    - вспыхивает белый фон сиденья качелей;
-#    - пульсирует очередная карточка ёжика (1, 2, 3, 4);
+#    - пульсирует ёжик внутри очередной карточки (1, 2, 3, 4);
 #    - звучит da.mp3.
-# 7. Повтор: ещё 1 цикл с пульсацией карточек и da (1-я и 2-я карточки).
+# 7. Повтор: ещё 2 цикла с пульсацией карточек и da (1–4).
 # ============================================================
+
+# ------------------------------------------------------------
+# КОНСТАНТЫ
+# ------------------------------------------------------------
+# Полная длительность пульсации ёжика (половина — увеличение, половина — возврат)
+const CARD_PULSE_DURATION := 0.4
 
 # ------------------------------------------------------------
 # ССЫЛКИ НА УЗЛЫ СЦЕНЫ
@@ -39,7 +45,7 @@ extends Control
 # ------------------------------------------------------------
 # ПЕРЕМЕННЫЕ ЛОГИКИ
 # ------------------------------------------------------------
-# Хранилище активных Tween-анимаций пульсации карточек по id узла
+# Хранилище активных Tween-анимаций пульсации по id внутреннего узла
 var _card_tweens: Dictionary = {}
 
 # Включает/выключает реакцию на тики качелей:
@@ -109,13 +115,12 @@ func _on_start_button_pressed() -> void:
 	await swing_set.swing_set(2)
 
 	# 9. Затем 2 цикла с пульсацией:
-	# на 1 и 3 сек каждого цикла: вспышка фона сиденья, da.mp3, пульс карточки (1–4)
+	# на 1 и 3 сек каждого цикла: вспышка фона сиденья, da.mp3, пульс ёжика в карточке (1–4)
 	pulse_enabled = true
 	await swing_set.swing_set(2)
 	pulse_enabled = false
 
-	# 10. Повтор: ещё 1 цикл с миганием карточек, вспышкой фона и da
-	# (сработают 2 тика: 1-я и 2-я карточки; для всех 4 поставь 2)
+	# 10. Повтор: ещё 2 цикла с пульсацией (4 тика = 4 карточки)
 	pulse_enabled = true
 	await swing_set.swing_set(2)
 	pulse_enabled = false
@@ -161,37 +166,46 @@ func _on_swing_tick(cycle_idx: int, mark_time: float) -> void:
 		# Звук «да» на каждую подсвеченную карточку
 		play_da_sound()
 
-		# Пульсация карточки
+		# Пульсация ёжика внутри карточки
 		pulse_card(card)
 
 
 # ============================================================
-# ПУЛЬСАЦИЯ КАРТОЧЕК
+# ПУЛЬСАЦИЯ ЁЖИКА В КАРТОЧКЕ (как в hedgehogCard.gd)
 # ============================================================
 func pulse_card(card: Control) -> void:
-	var id := card.get_instance_id()
+	# Поднимаем карточку поверх соседних на время пульсации
+	card.z_index = 1
+
+	# Ищем внутренний контейнер с ёжиком (MarginContainer/VBoxContainer)
+	var inner := card.get_node_or_null("MarginContainer/VBoxContainer") as Control
+	if not inner:
+		inner = card.find_child("VBoxContainer", true, false) as Control
+	if not inner:
+		card.z_index = 0
+		return
+
+	# Если у этого контейнера уже идёт твин — останавливаем старый
+	var id := inner.get_instance_id()
 	if _card_tweens.has(id) and _card_tweens[id] and _card_tweens[id].is_valid():
 		_card_tweens[id].kill()
 
-	# Точка масштабирования — центр карточки
-	card.pivot_offset = card.size * 0.5
-	card.z_index = 1
-
-	# Мгновенно увеличиваем и делаем ярче
-	card.scale = Vector2(1.2, 1.2)
-	card.modulate = Color(1.25, 1.25, 1.25, 1.0)
+	# Точка масштабирования — центр внутреннего контейнера с ёжиком
+	inner.pivot_offset = inner.size / 2.0
 
 	var tween := create_tween()
 	_card_tweens[id] = tween
 
-	tween.set_parallel(true)
-	tween.tween_property(card, "scale", Vector2(1.0, 1.0), 0.35)\
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(card, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.35)
+	# Плавное увеличение до 1.2 и возврат к 1.0 (как в animate_hedgehog)
+	tween.tween_property(inner, "scale", Vector2(1.2, 1.2), CARD_PULSE_DURATION * 0.5)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(inner, "scale", Vector2(1.0, 1.0), CARD_PULSE_DURATION * 0.5)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
-	# Возвращаем z_index после завершения
-	tween.chain().tween_callback(func() -> void:
+	# После завершения возвращаем z_index и чистим словарь
+	tween.tween_callback(func() -> void:
 		card.z_index = 0
+		_card_tweens.erase(id)
 	)
 
 
@@ -237,9 +251,25 @@ func show_cards_group(group: String) -> void:
 
 		# Сбрасываем возможные остатки пульсации
 		if child is Control:
-			child.scale = Vector2.ONE
-			child.modulate = Color.WHITE
-			child.z_index = 0
+			_reset_card_visual(child)
+
+
+# Сброс визуального состояния карточки и её внутреннего ёжика
+func _reset_card_visual(card: Control) -> void:
+	var inner := card.get_node_or_null("MarginContainer/VBoxContainer") as Control
+	if not inner:
+		inner = card.find_child("VBoxContainer", true, false) as Control
+
+	if inner:
+		var id := inner.get_instance_id()
+		if _card_tweens.has(id) and _card_tweens[id] and _card_tweens[id].is_valid():
+			_card_tweens[id].kill()
+		_card_tweens.erase(id)
+		inner.scale = Vector2.ONE
+
+	card.scale = Vector2.ONE
+	card.modulate = Color.WHITE
+	card.z_index = 0
 
 
 # ============================================================
