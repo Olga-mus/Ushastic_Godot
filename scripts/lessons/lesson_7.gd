@@ -7,6 +7,7 @@ extends Control
 @onready var voice_player: AudioStreamPlayer = $VoicePlayer
 @onready var cards_container_v_box: VBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox
 @onready var cards_container_h_box: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox
+@onready var sfx_player: AudioStreamPlayer = $SfxPlayer
 
 @onready var hedgehog_cards: Array[Control] = [
 	cards_container_h_box.get_node("Hedgehog_Card_Container"),
@@ -81,7 +82,9 @@ func _on_swing_tick(cycle_idx: int, mark_time: float) -> void:
 
 	var card := hedgehog_cards[card_idx]
 	print("   пульсирует карточка #", card_idx + 1, ": ", card.name)
+
 	if card and card.visible:
+		play_da_sound()
 		pulse_card(card)
 
 
@@ -172,3 +175,12 @@ func play_ushastik_voice_1(file_name: String) -> void:
 	voice_player.stream = load(path)
 	voice_player.play()
 	await voice_player.finished
+	
+func play_da_sound() -> void:
+	var path: String = "res://assets/sounds/lesson3/da.mp3"
+	if not ResourceLoader.exists(path):
+		print("⚠️ Звук не найден: ", path)
+		return
+
+	sfx_player.stream = load(path)
+	sfx_player.play()
