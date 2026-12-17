@@ -1,7 +1,15 @@
 extends Node2D
 
-# Сигнал: срабатывает на отметках метронома (1.0 и 3.0 сек) каждого повтора
-# cycle_idx — номер повтора (0..times-1), mark_time — секунда
+# ============================================================
+# СЦЕНА КАЧЕЛЕЙ (SwingSet)
+# Отвечает за:
+# - показ/скрытие ёжика и пчёлки на сиденье;
+# - сброс угла качелей;
+# - анимацию качания с повторами и звуком метронома;
+# - сигнал тиков (для карточек и звука в уроке);
+# - кратковременную подсветку белого фона сиденья на тик.
+# ============================================================
+
 signal swing_tick(cycle_idx: int, mark_time: float)
 
 @onready var anim: AnimationPlayer = $AnimationPlayer
@@ -10,15 +18,27 @@ signal swing_tick(cycle_idx: int, mark_time: float)
 @onready var bee_tex: TextureRect = find_child("BeeTexture", true, false)
 @onready var hedgehog_tex: TextureRect = find_child("HedgehogTexture", true, false)
 
+# Белый фон сиденья (Panel)
+@onready var seat_panel: Panel = find_child("Panel", true, false) as Panel
+
+# Цвет вспышки для каждого персонажа (фон по умолчанию — белый)
+const FLASH_COLOR_HEDGEHOG := Color(1.0, 0.68, 0.25, 1.0) # яркий персиково-оранжевый
+const FLASH_COLOR_BEE := Color(1.0, 0.86, 0.15, 1.0)      # яркий жёлтый
+
 var is_playing: bool = false
 var _run_id: int = 0
 var _cycle_id: int = 0
 var _char_tween: Tween
+var _seat_tween: Tween
 
 
 func _ready() -> void:
 	show_none()
 
+
+# ============================================================
+# ПЕРСОНАЖИ НА СИДЕНЬЕ: никто / ёжик / пчёлка
+# ============================================================
 
 func show_none() -> void:
 	_kill_char_tween()
@@ -26,6 +46,7 @@ func show_none() -> void:
 		bee_tex.hide()
 	if hedgehog_tex:
 		hedgehog_tex.hide()
+	reset_seat_color()
 
 
 func show_hedgehog(animated: bool = true) -> void:
@@ -70,14 +91,56 @@ func _show_only(show_node: TextureRect, hide_node: TextureRect, animated: bool) 
 	await _char_tween.finished
 
 
+# ============================================================
+# КРАТКОВРЕМЕННАЯ ПОДСВЕТКА ФОНА СИДЕНЬЯ НА ТИК
+# ============================================================
+
+# Мгновенно вспыхивает цветом персонажа и плавно возвращает белый фон
+func flash_active_character(character: String) -> void:
+	if not seat_panel:
+		return
+
+	if _seat_tween and _seat_tween.is_valid():
+		_seat_tween.kill()
+
+	var flash_color := Color.WHITE
+	match character:
+		"hedgehog":
+			flash_color = FLASH_COLOR_HEDGEHOG
+		"bee":
+			flash_color = FLASH_COLOR_BEE
+
+	# Вспышка: сразу красим фон, затем плавно возвращаем к белому
+	seat_panel.self_modulate = flash_color
+
+	_seat_tween = create_tween()
+	_seat_tween.tween_property(seat_panel, "self_modulate", Color.WHITE, 0.35)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+# Белый фон по умолчанию (вызывается при скрытии персонажей)
+func reset_seat_color() -> void:
+	if not seat_panel:
+		return
+
+	if _seat_tween and _seat_tween.is_valid():
+		_seat_tween.kill()
+
+	seat_panel.self_modulate = Color.WHITE
+
+
+# ============================================================
+# СБРОС УГЛА КАЧЕЛЕЙ
+# ============================================================
 func reset_swing() -> void:
 	var pivot := find_child("SwingPivot", true, false)
 	if pivot:
 		pivot.rotation = 0.0
 
 
-# times — сколько раз повторить анимацию
-# tick_marks — секунды от старта каждого повтора, когда щёлкает метроном и пульсирует карточка
+# ============================================================
+# АНИМАЦИЯ КАЧАНИЯ + МЕТРОНОМ
+# ============================================================
 func swing_set(times: int = 1, tick_marks: Array = [1.0, 3.0]) -> void:
 	if is_playing or times <= 0:
 		return
