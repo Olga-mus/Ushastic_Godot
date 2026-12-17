@@ -56,3 +56,4 @@ func _play_metronome_ticks(run_id: int, cycle_id: int, tick_marks: Array) -> voi
 
 		elapsed = target_time
 		metronome.play()
+		
