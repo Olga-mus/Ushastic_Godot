@@ -2,9 +2,10 @@ extends Control
 
 # ============================================================
 # УРОК 7: «Качели в лесу» (Ёжик и пчёлки)
-# Пенёк использует отдельный скрипт stump_button.gd:
-# - звук knock.mp3 и анимация срабатывают мгновенно на нажатие;
-# - пульсация и блокировка управляются методами start_pulse/stop_pulse/set_locked.
+# Палец стучит синхронно с 4 карточками ёжика на каждом тике качелей.
+# На каждый цикл качелей (4 сек) приходится 2 тика (1.0 и 3.0 сек).
+# 2 цикла = 4 карточки = 4 стука пальцем.
+# Повторяем ещё 2 цикла -> ещё 4 стука (всего 8).
 # ============================================================
 
 # ------------------------------------------------------------
@@ -16,8 +17,10 @@ const SOUND_DIR_LESSON7 := "res://assets/sounds/lesson7/"
 const SOUND_DIR_LESSON1 := "res://assets/sounds/lesson1/"
 const SOUND_DIR_LESSON3 := "res://assets/sounds/lesson3/"
 
-# Количество одновременно звучащих SFX-плееров для da/taka
 const SFX_POOL_SIZE := 4
+
+# Длительность опускания пальца в show_single_knock (1.0 сек)
+const FINGER_DOWN_TIME := 1.0
 
 # ------------------------------------------------------------
 # ССЫЛКИ НА УЗЛЫ СЦЕНЫ
@@ -30,6 +33,7 @@ const SFX_POOL_SIZE := 4
 
 @onready var cards_container_v_box: VBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox
 @onready var cards_container_h_box: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox
+@onready var finger: Control = $MarginContainer/VBoxContainer/PersonsContainer/StumpButton/Finger
 
 # 4 карточки ёжиков по порядку (1–4)
 @onready var hedgehog_cards: Array[Control] = [
@@ -44,8 +48,8 @@ const SFX_POOL_SIZE := 4
 # ------------------------------------------------------------
 var _card_tweens: Dictionary = {}
 var pulse_enabled: bool = false
+var _finger_hint_enabled: bool = false
 
-# Пул коротких звуков (da, taka и т.д.), чтобы они не прерывали друг друга
 var _sfx_pool: Array[AudioStreamPlayer] = []
 
 
@@ -55,32 +59,28 @@ var _sfx_pool: Array[AudioStreamPlayer] = []
 func _ready() -> void:
 	print("--- Урок 7 загружен ---")
 
-	# Создаём пул независимых плееров для коротких звуков da/taka
 	_init_sfx_pool()
 
-	# Прячем всё лишнее до нажатия «Начать»
 	cards_container_v_box.hide()
 	swing_set.hide()
 	stump_button.hide()
 
-	# Блокируем пенёк на старте (если у него есть метод set_locked)
+	if finger and finger.has_method("hide_hint"):
+		finger.hide_hint()
+
 	if stump_button.has_method("set_locked"):
 		stump_button.set_locked(true)
 
-	# На качелях никого нет, фон белый, все карточки скрыты
 	swing_set.show_none()
 	hide_all_cards()
 
-	# Подключаем сигнал тика качелей
 	if not swing_set.is_connected("swing_tick", _on_swing_tick):
 		swing_set.connect("swing_tick", _on_swing_tick)
 
-	# Подключаем кнопку «Начать»
 	if not start_button.pressed.is_connected(_on_start_button_pressed):
 		start_button.pressed.connect(_on_start_button_pressed)
 
 
-# Создаёт несколько AudioStreamPlayer для полифонических SFX
 func _init_sfx_pool() -> void:
 	_sfx_pool.clear()
 	for i in SFX_POOL_SIZE:
@@ -90,12 +90,44 @@ func _init_sfx_pool() -> void:
 		_sfx_pool.append(player)
 
 
-# Берёт свободный плеер из пула (или первый занятый, если все заняты)
 func _get_free_sfx_player() -> AudioStreamPlayer:
 	for player in _sfx_pool:
 		if not player.playing:
 			return player
 	return _sfx_pool[0]
+
+
+# ============================================================
+# СИНХРОНИЗАЦИЯ ПАЛЬЦА С ТИКАМИ КАЧЕЛЕЙ
+# ============================================================
+# Палец в show_single_knock() опускается 1.0 сек, поэтому запускаем его
+# за 1.0 сек до каждого тика, чтобы касание совпало с карточкой и da.mp3.
+# times — число циклов качелей (2 цикла = 4 тика = 4 удара пальцем).
+func _run_finger_sync(times: int, tick_marks: Array) -> void:
+	var cycle_length: float = 4.0
+	var anim_player = swing_set.get_node_or_null("AnimationPlayer")
+	if anim_player and anim_player.has_animation("swing"):
+		cycle_length = anim_player.get_animation("swing").length
+
+	var elapsed: float = 0.0
+
+	for c in range(times):
+		for mark in tick_marks:
+			if not _finger_hint_enabled:
+				return
+
+			var start_time: float = c * cycle_length + float(mark) - FINGER_DOWN_TIME
+			var wait_time: float = start_time - elapsed
+
+			if wait_time > 0.0:
+				await get_tree().create_timer(wait_time).timeout
+				if not _finger_hint_enabled:
+					return
+
+			elapsed = max(elapsed, start_time)
+
+			if finger and finger.has_method("show_single_knock"):
+				finger.show_single_knock(false)
 
 
 # ============================================================
@@ -105,17 +137,17 @@ func _on_start_button_pressed() -> void:
 	print("--- Нажата кнопка Начать (урок 7) ---")
 	start_button.hide()
 
-	# 1. Приветствие Ушастика
+	# 1. Приветствие
 	await play_ushastik_voice("greetingRu.mp3")
 
-	# 2. Плавно показываем Ушастика, качели, пенёк и контейнер карточек
+	# 2. Показ элементов
 	show_elements_smoothly()
 
-	# 3. Сбрасываем качели
+	# 3. Сброс качелей
 	swing_set.show_none()
 	swing_set.reset_swing()
 
-	# 4. Реплика про качели + качание пустых качелей (2 цикла)
+	# 4. Качание пустых качелей (2 цикла)
 	await play_ushastik_voice("watchSwingRu.mp3")
 	pulse_enabled = false
 	await swing_set.swing_set(2)
@@ -123,45 +155,55 @@ func _on_start_button_pressed() -> void:
 	# 5. Реплика про ёжика
 	await play_ushastik_voice("hedgehogSwingRu.mp3")
 
-	# 6. Сажаем ёжика на качели
+	# 6. Ёжик на качели
 	await swing_set.show_hedgehog()
 
-	# 7. Показываем 4 карточки ёжиков
+	# 7. Карточки ёжиков
 	show_cards_group("hedgehog")
 	await get_tree().create_timer(0.5).timeout
 
-	# 8. 2 цикла простого качания
+	# 8. Простое качание 2 цикла
 	pulse_enabled = false
 	await swing_set.swing_set(2)
 
-	# 9. 2 цикла с пульсацией (1–4)
+	# 9. 2 цикла с пульсацией карточек (1–4)
 	pulse_enabled = true
 	await swing_set.swing_set(2)
 	pulse_enabled = false
 
-	# 10. Повтор 2 цикла с пульсацией (1–4)
+	# 10. Ещё 2 цикла с пульсацией (1–4)
 	pulse_enabled = true
 	await swing_set.swing_set(2)
 	pulse_enabled = false
 
 	# 11. Реплика «Повторяй за мной»
 	await play_ushastik_voice("repeatSwingRu.mp3")
-	
-	# ⭐ Разблокируем пенёк, чтобы ребёнок мог стучать по нему
+
+	# ⭐ Разблокируем пенёк
 	if stump_button.has_method("set_locked"):
 		stump_button.set_locked(false)
 	if stump_button.has_method("start_pulse"):
 		stump_button.start_pulse()
 
-	# 12. Ещё 2 цикла с пульсацией (1–4)
+	# ⭐ Включаем палец на все 4 цикла (2 цикла шаг 12 + 2 цикла шаг 13)
+	_finger_hint_enabled = true
+	# 4 цикла * 2 тика = 8 стуков пальцем
+	_run_finger_sync(4, [1.0, 3.0])
+
+	# 12. 2 цикла с пульсацией (4 карточки) + палец стучит в ритм (1–4)
 	pulse_enabled = true
 	await swing_set.swing_set(2)
 	pulse_enabled = false
 
-	# 13. И ещё 2 цикла с пульсацией (1–4)
+	# 13. Ещё 2 цикла с пульсацией (4 карточки) + палец стучит в ритм (1–4)
 	pulse_enabled = true
 	await swing_set.swing_set(2)
 	pulse_enabled = false
+
+	# ⭐ После двух повторов выключаем и прячем палец
+	_finger_hint_enabled = false
+	if finger and finger.has_method("hide_hint"):
+		finger.hide_hint()
 
 
 # ============================================================
@@ -224,7 +266,7 @@ func pulse_card(card: Control) -> void:
 
 
 # ============================================================
-# ПОЯВЛЕНИЕ ЭЛЕМЕНТОВ И УПРАВЛЕНИЕ КАРТОЧКАМИ
+# ПОЯВЛЕНИЕ ЭЛЕМЕНТОВ И КАРТОЧКИ
 # ============================================================
 func show_elements_smoothly() -> void:
 	ushastic.show()
@@ -285,7 +327,6 @@ func _reset_card_visual(card: Control) -> void:
 # ============================================================
 # ЗВУКИ
 # ============================================================
-# Универсальный запуск короткого SFX без обрыва других звуков
 func play_sfx_from(dir_path: String, file_name: String) -> void:
 	var path := dir_path + file_name
 	if not ResourceLoader.exists(path):
@@ -297,12 +338,10 @@ func play_sfx_from(dir_path: String, file_name: String) -> void:
 	player.play()
 
 
-# Звук «да» (da.mp3 из lesson3)
 func play_da_sound() -> void:
 	play_sfx_from(SOUND_DIR_LESSON3, "da.mp3")
 
 
-# Реплики Ушастика из папки lesson7
 func play_ushastik_voice(file_name: String) -> void:
 	var path := SOUND_DIR_LESSON7 + file_name
 	if not ResourceLoader.exists(path):
@@ -314,7 +353,6 @@ func play_ushastik_voice(file_name: String) -> void:
 	await voice_player.finished
 
 
-# Общие реплики из папки lesson1
 func play_ushastik_voice_1(file_name: String) -> void:
 	var path := SOUND_DIR_LESSON1 + file_name
 	if not ResourceLoader.exists(path):
