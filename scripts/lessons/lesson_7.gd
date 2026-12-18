@@ -2,6 +2,9 @@ extends Control
 
 # ============================================================
 # УРОК 7: «Качели в лесу» (Ёжик и пчёлки)
+# Пенёк использует отдельный скрипт stump_button.gd:
+# - звук knock.mp3 и анимация срабатывают мгновенно на нажатие;
+# - пульсация и блокировка управляются методами start_pulse/stop_pulse/set_locked.
 # ============================================================
 
 # ------------------------------------------------------------
@@ -12,9 +15,8 @@ const CARD_PULSE_DURATION := 0.4
 const SOUND_DIR_LESSON7 := "res://assets/sounds/lesson7/"
 const SOUND_DIR_LESSON1 := "res://assets/sounds/lesson1/"
 const SOUND_DIR_LESSON3 := "res://assets/sounds/lesson3/"
-const SOUND_DIR_LESSON5 := "res://assets/sounds/lesson5/"
 
-# Количество одновременно звучащих SFX-плееров
+# Количество одновременно звучащих SFX-плееров для da/taka
 const SFX_POOL_SIZE := 4
 
 # ------------------------------------------------------------
@@ -43,7 +45,7 @@ const SFX_POOL_SIZE := 4
 var _card_tweens: Dictionary = {}
 var pulse_enabled: bool = false
 
-# Пул коротких звуков (da, knock и т.д.), чтобы они не прерывали друг друга
+# Пул коротких звуков (da, taka и т.д.), чтобы они не прерывали друг друга
 var _sfx_pool: Array[AudioStreamPlayer] = []
 
 
@@ -53,13 +55,17 @@ var _sfx_pool: Array[AudioStreamPlayer] = []
 func _ready() -> void:
 	print("--- Урок 7 загружен ---")
 
-	# Создаём пул независимых плееров для коротких звуков
+	# Создаём пул независимых плееров для коротких звуков da/taka
 	_init_sfx_pool()
 
 	# Прячем всё лишнее до нажатия «Начать»
 	cards_container_v_box.hide()
 	swing_set.hide()
 	stump_button.hide()
+
+	# Блокируем пенёк на старте (если у него есть метод set_locked)
+	if stump_button.has_method("set_locked"):
+		stump_button.set_locked(true)
 
 	# На качелях никого нет, фон белый, все карточки скрыты
 	swing_set.show_none()
@@ -72,10 +78,6 @@ func _ready() -> void:
 	# Подключаем кнопку «Начать»
 	if not start_button.pressed.is_connected(_on_start_button_pressed):
 		start_button.pressed.connect(_on_start_button_pressed)
-
-	# Подключаем кнопку пенька
-	if not stump_button.pressed.is_connected(_on_stump_button_pressed):
-		stump_button.pressed.connect(_on_stump_button_pressed)
 
 
 # Создаёт несколько AudioStreamPlayer для полифонических SFX
@@ -94,14 +96,6 @@ func _get_free_sfx_player() -> AudioStreamPlayer:
 		if not player.playing:
 			return player
 	return _sfx_pool[0]
-
-
-# ============================================================
-# ОБРАБОТКА КЛИКА ПО ПЕНЬКУ
-# ============================================================
-func _on_stump_button_pressed() -> void:
-	print("--- Клик по пеньку ---")
-	play_knock_sound()
 
 
 # ============================================================
@@ -152,6 +146,12 @@ func _on_start_button_pressed() -> void:
 
 	# 11. Реплика «Повторяй за мной»
 	await play_ushastik_voice("repeatSwingRu.mp3")
+	
+	# ⭐ Разблокируем пенёк, чтобы ребёнок мог стучать по нему
+	if stump_button.has_method("set_locked"):
+		stump_button.set_locked(false)
+	if stump_button.has_method("start_pulse"):
+		stump_button.start_pulse()
 
 	# 12. Ещё 2 цикла с пульсацией (1–4)
 	pulse_enabled = true
@@ -300,11 +300,6 @@ func play_sfx_from(dir_path: String, file_name: String) -> void:
 # Звук «да» (da.mp3 из lesson3)
 func play_da_sound() -> void:
 	play_sfx_from(SOUND_DIR_LESSON3, "da.mp3")
-
-
-# Звук стука по пеньку (knock.mp3 из lesson5)
-func play_knock_sound() -> void:
-	play_sfx_from(SOUND_DIR_LESSON5, "knock.mp3")
 
 
 # Реплики Ушастика из папки lesson7

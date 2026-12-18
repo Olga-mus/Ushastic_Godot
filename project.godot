@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Ushastic"
-run/main_scene="uid://e0ku8imwcgg7"
+run/main_scene="uid://lrq8k33dgw4j"
 config/features=PackedStringArray("4.7", "Mobile")
 run/flush_stdout_on_print.debug=false
 run/load_shell_environment=true

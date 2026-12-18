@@ -12,17 +12,15 @@ extends Control
 const HEDGEHOG_SCENE = preload("res://scenes/hedgehogCard.tscn")
 const BEE_SCENE = preload("res://scenes/bee_card.tscn")
 
-const KNOCK_SOUND = preload("res://assets/sounds/lesson5/knock.mp3")
-
 const BODY_EMPTY_COLOR = Color(1.0, 0.6, 0.0, 0.3)
 const TAIL_EMPTY_COLOR = Color(0.2, 0.8, 0.2, 0.3)
 const BODY_FILLED_COLOR = Color(1.0, 0.6, 0.0, 1.0)
 const TAIL_FILLED_COLOR = Color(0.2, 0.8, 0.2, 1.0)
 
 # Тайминги ритма
-const HEDGEHOG_INTERVAL := 2.0   # ёжик: один удар раз в 2 секунды
-const BEE_INTERVAL := 1.0        # пчёлка: между двумя ударами 1 секунда
-const TAP_TOLERANCE := 0.5       # погрешность: ребёнок может чуть раньше/позже
+const HEDGEHOG_INTERVAL := 2.0
+const BEE_INTERVAL := 1.0
+const TAP_TOLERANCE := 0.5
 
 # Тайминги сбора тапов
 const TAP_TIMEOUT := 5.0
@@ -41,7 +39,7 @@ const MAX_CARROWS := 3
 @onready var persons_container: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer
 @onready var cards_container_h_box: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox
 @onready var sfx_player: AudioStreamPlayer = $SfxPlayer
-@onready var stump_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/StumpButton
+@onready var stump_button = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/StumpButton
 @onready var finger: Control = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/StumpButton/Finger
 @onready var spacer: Control = $MarginContainer/VBoxContainer/PersonsContainer/Spacer
 @onready var repeat_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/RepeatButton
@@ -60,7 +58,6 @@ const MAX_CARROWS := 3
 # ПЕРЕМЕННЫЕ СОСТОЯНИЯ
 # ------------------------------------------------------------
 var carrots_collected: int = 0
-var _stump_pulse_tween: Tween
 var _default_sfx_stream: AudioStream
 
 var _collecting_taps: bool = false
@@ -116,7 +113,7 @@ func _on_start_button_pressed() -> void:
 	cards_container_v_box.show()
 	cards_container_h_box.modulate.a = 0.0
 	stump_button.show()
-	_set_stump_locked(true)
+	stump_button.set_locked(true)
 	await pause_between_replica()
 
 	# 3. Знакомство: Ёжик (1 удар раз в 2 секунды)
@@ -218,13 +215,13 @@ func _execute_round(combo: Array, is_free_mode: bool) -> void:
 	await get_tree().create_timer(1.5).timeout
 
 	while true:
-		_set_stump_locked(false)
-		_start_stump_pulse()
+		stump_button.set_locked(false)
+		stump_button.start_pulse()
 
 		var correct: bool = await _wait_for_card_sequence(combo)
 
-		_set_stump_locked(true)
-		_stop_stump_pulse()
+		stump_button.set_locked(true)
+		stump_button.stop_pulse()
 
 		if correct:
 			break
@@ -254,20 +251,20 @@ func _execute_round(combo: Array, is_free_mode: bool) -> void:
 # ВВОД И ПРОВЕРКА ТАПОВ
 # ============================================================
 func _wait_for_intro_taps(combo: Array) -> void:
-	_start_stump_pulse()
-	_set_stump_locked(false)
+	stump_button.start_pulse()
+	stump_button.set_locked(false)
 
 	while true:
 		var correct: bool = await _wait_for_card_sequence(combo)
-		_set_stump_locked(true)
-		_stop_stump_pulse()
+		stump_button.set_locked(true)
+		stump_button.stop_pulse()
 
 		if correct:
 			break
 
 		await _show_finger_hint(combo)
-		_set_stump_locked(false)
-		_start_stump_pulse()
+		stump_button.set_locked(false)
+		stump_button.start_pulse()
 
 
 func _wait_for_card_sequence(sequence: Array) -> bool:
@@ -310,16 +307,12 @@ func _wait_for_card_sequence(sequence: Array) -> bool:
 
 			var silent_for: float = now - last_tap_time
 
-			# Совсем нет тапов — показываем подсказку
 			if not first_tap_seen and (now - collection_start) >= TAP_TIMEOUT:
 				need_hint = true
 				break
 
-			# Достаточно тапов — ждём короткую тишину
 			if tap_count >= expected_count and silent_for >= SILENCE_AFTER_ENOUGH:
 				break
-
-			# Мало тапов — ждём дольше, чтобы успеть стукнуть с интервалом 2 сек
 			elif tap_count > 0 and tap_count < expected_count and silent_for >= SILENCE_AFTER_PARTIAL:
 				break
 
@@ -341,14 +334,12 @@ func _wait_for_card_sequence(sequence: Array) -> bool:
 	return result
 
 
-# Проверка ритма с погрешностью
 func _check_tap_pattern(sequence: Array, taps: Array) -> bool:
 	var expected_count: int = _get_expected_taps(sequence)
 
 	if taps.size() != expected_count:
 		return false
 
-	# Для одного удара интервалы проверять не нужно
 	if expected_count <= 1:
 		return true
 
@@ -366,9 +357,6 @@ func _check_tap_pattern(sequence: Array, taps: Array) -> bool:
 	return true
 
 
-# Строит ожидаемые интервалы между ударами:
-# ёжик — один удар, затем пауза 2 сек;
-# пчёлка — два удара с интервалом 1 сек, карточка занимает 2 сек.
 func _build_expected_intervals(sequence: Array) -> Array:
 	var taps_timeline: Array = []
 	var card_start: float = 0.0
@@ -397,16 +385,6 @@ func _on_tap_collector() -> void:
 		return
 
 	_collected_taps.append(Time.get_ticks_msec() / 1000.0)
-	_animate_knock()
-
-
-func _animate_knock() -> void:
-	sfx_player.stream = KNOCK_SOUND
-	sfx_player.play()
-
-	var squash = create_tween()
-	squash.tween_property(stump_button, "scale", Vector2(1.2, 0.8), 0.1)
-	squash.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.2)
 
 
 func _show_finger_hint(sequence: Array) -> void:
@@ -462,31 +440,6 @@ func _stop_all_audio() -> void:
 # ============================================================
 # UI И АНИМАЦИИ
 # ============================================================
-func _set_stump_locked(is_locked: bool) -> void:
-	stump_button.disabled = is_locked
-	stump_button.modulate = Color(0.5, 0.5, 0.5, 1.0) if is_locked else Color(1, 1, 1, 1)
-
-	if is_locked:
-		_stop_stump_pulse()
-
-
-func _start_stump_pulse() -> void:
-	_stop_stump_pulse()
-
-	_stump_pulse_tween = create_tween().set_loops(0)
-	_stump_pulse_tween.tween_property(stump_button, "scale", Vector2(1.08, 1.08), 0.6)\
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_stump_pulse_tween.tween_property(stump_button, "scale", Vector2(1.0, 1.0), 0.6)\
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-
-func _stop_stump_pulse() -> void:
-	if _stump_pulse_tween and _stump_pulse_tween.is_valid():
-		_stump_pulse_tween.kill()
-
-	stump_button.scale = Vector2(1.0, 1.0)
-
-
 func _set_repeat_enabled(enabled: bool) -> void:
 	repeat_button.disabled = not enabled
 	repeat_button.modulate = Color(1, 1, 1, 1) if enabled else Color(0.5, 0.5, 0.5, 1.0)
@@ -530,7 +483,7 @@ func animate_carrot_pop(carrot_node: Control) -> void:
 
 func trigger_victory() -> void:
 	_set_repeat_enabled(false)
-	_set_stump_locked(true)
+	stump_button.set_locked(true)
 	confetti_particles.emitting = true
 
 	if ushastic.has_method("jump_ushastic"):
@@ -546,7 +499,7 @@ func trigger_victory() -> void:
 	await pause_between_replica()
 
 	await _run_free_mode()
-	_set_stump_locked(false)
+	stump_button.set_locked(false)
 
 
 # ============================================================
@@ -581,13 +534,11 @@ func _generate_random_combo(n: int) -> Array:
 	for i in range(n):
 		var candidates = ["hedgehog", "bee"]
 
-		# Не разрешаем 3 пчёлки подряд
 		if combo.size() >= 2 and combo[-1] == "bee" and combo[-2] == "bee":
 			candidates = ["hedgehog"]
 
 		combo.append(candidates[randi() % candidates.size()])
 
-	# Хотя бы один ёжик
 	if not combo.has("hedgehog"):
 		combo[randi() % n] = "hedgehog"
 

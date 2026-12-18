@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://8fmr54ju53rs" path="res://assets/icon/finger.png" id="4_3i58s"]
 [ext_resource type="PackedScene" uid="uid://bg3virnepc3i0" path="res://scenes/bee_card.tscn" id="4_pyl6q"]
 [ext_resource type="PackedScene" uid="uid://cp6gfv476nw74" path="res://scenes/hedgehogCard.tscn" id="4_s8ive"]
+[ext_resource type="Script" uid="uid://cwxjebnwee27f" path="res://scripts/stump_button.gd" id="5_q2qs7"]
 [ext_resource type="PackedScene" uid="uid://bof44is4ur360" path="res://scenes/stump.tscn" id="6_3i58s"]
 [ext_resource type="AudioStream" uid="uid://dv05wdwmpjeao" path="res://assets/sounds/lesson5/greetingRu.mp3" id="6_pyl6q"]
 [ext_resource type="Script" uid="uid://bqa4uscj1dmy7" path="res://scripts/finger.gd" id="6_rfis6"]
@@ -147,6 +148,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_3po83")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_3po83")
 theme_override_styles/hover = SubResource("StyleBoxFlat_3po83")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_x63s8")
+script = ExtResource("5_q2qs7")
 
 [node name="Stump" parent="MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/StumpButton" index="0" unique_id=2082325934 instance=ExtResource("6_3i58s")]
 position = Vector2(195, 186)
