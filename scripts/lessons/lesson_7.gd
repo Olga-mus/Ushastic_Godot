@@ -2,11 +2,6 @@ extends Control
 
 # ============================================================
 # УРОК 7: «Качели в лесу» (Ёжик и пчёлки)
-# После repeatSwingRu:
-# - ёжик остаётся на качелях;
-# - 2 цикла качелей без пульсации карточек (4 стука метронома);
-# - пенёк разблокируется и начинает пульсировать;
-# - затем 4 цикла с пульсацией карточек и пальцем.
 # ============================================================
 
 # ------------------------------------------------------------
@@ -23,6 +18,10 @@ const SFX_POOL_SIZE := 4
 # Время опускания пальца в show_single_knock (1.0 сек)
 const FINGER_DOWN_TIME := 1.0
 
+# Тики метронома/пульсации
+const HEDGEHOG_TICKS := [1.0, 3.0]
+const BEE_TICKS := [1.0, 2.0, 3.0, 4.0]
+
 # ------------------------------------------------------------
 # ССЫЛКИ НА УЗЛЫ СЦЕНЫ
 # ------------------------------------------------------------
@@ -36,12 +35,20 @@ const FINGER_DOWN_TIME := 1.0
 @onready var cards_container_h_box: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox
 @onready var finger: Control = $MarginContainer/VBoxContainer/PersonsContainer/StumpButton/Finger
 
-# 4 карточки ёжиков по порядку (1–4)
+# 4 карточки ёжиков
 @onready var hedgehog_cards: Array[Control] = [
 	cards_container_h_box.get_node("Hedgehog_Card_Container"),
 	cards_container_h_box.get_node("Hedgehog_Card_Container2"),
 	cards_container_h_box.get_node("Hedgehog_Card_Container3"),
 	cards_container_h_box.get_node("Hedgehog_Card_Container4"),
+]
+
+# 4 карточки пчёлок
+@onready var bee_cards: Array[Control] = [
+	cards_container_h_box.get_node("Bee_Card_Container"),
+	cards_container_h_box.get_node("Bee_Card_Container2"),
+	cards_container_h_box.get_node("Bee_Card_Container3"),
+	cards_container_h_box.get_node("Bee_Card_Container4"),
 ]
 
 # ------------------------------------------------------------
@@ -50,6 +57,9 @@ const FINGER_DOWN_TIME := 1.0
 var _card_tweens: Dictionary = {}
 var pulse_enabled: bool = false
 var _finger_hint_enabled: bool = false
+
+# Текущая группа: "hedgehog" или "bee"
+var _active_group: String = "hedgehog"
 
 var _sfx_pool: Array[AudioStreamPlayer] = []
 
@@ -157,6 +167,7 @@ func _on_start_button_pressed() -> void:
 	await swing_set.show_hedgehog()
 
 	# 7. Карточки ёжиков
+	_active_group = "hedgehog"
 	show_cards_group("hedgehog")
 	await get_tree().create_timer(0.5).timeout
 
@@ -166,19 +177,19 @@ func _on_start_button_pressed() -> void:
 
 	# 9. 2 цикла с пульсацией карточек (1–4)
 	pulse_enabled = true
-	await swing_set.swing_set(2)
+	await swing_set.swing_set(2, HEDGEHOG_TICKS)
 	pulse_enabled = false
 
 	# 10. Ещё 2 цикла с пульсацией (1–4)
 	pulse_enabled = true
-	await swing_set.swing_set(2)
+	await swing_set.swing_set(2, HEDGEHOG_TICKS)
 	pulse_enabled = false
 
 	# 11. Реплика «Повторяй за мной»
 	await play_ushastik_voice("repeatSwingRu.mp3")
 
 	# ⭐ Переходный блок: ёжик остаётся на качелях,
-	# качели делают 2 цикла (4 стука метронома) без пульсации карточек,
+	# 2 цикла (4 стука метронома) без пульсации карточек,
 	# пенёк разблокируется и начинает пульсировать
 	print("--- Переход: 4 стука метронома + пенёк начинает мигать ---")
 
@@ -188,20 +199,20 @@ func _on_start_button_pressed() -> void:
 		stump_button.start_pulse()
 
 	pulse_enabled = false
-	await swing_set.swing_set(2) # 2 цикла * 2 тика = 4 стука
+	await swing_set.swing_set(2, HEDGEHOG_TICKS)
 
 	# ⭐ Включаем палец на 4 цикла (2 цикла шаг 12 + 2 цикла шаг 13)
 	_finger_hint_enabled = true
-	_run_finger_sync(4, [1.0, 3.0])
+	_run_finger_sync(4, HEDGEHOG_TICKS)
 
 	# 12. 2 цикла с пульсацией (4 карточки) + палец стучит в ритм (1–4)
 	pulse_enabled = true
-	await swing_set.swing_set(2)
+	await swing_set.swing_set(2, HEDGEHOG_TICKS)
 	pulse_enabled = false
 
 	# 13. Ещё 2 цикла с пульсацией (4 карточки) + палец стучит в ритм (1–4)
 	pulse_enabled = true
-	await swing_set.swing_set(2)
+	await swing_set.swing_set(2, HEDGEHOG_TICKS)
 	pulse_enabled = false
 
 	# ⭐ После повторов выключаем и прячем палец
@@ -209,35 +220,57 @@ func _on_start_button_pressed() -> void:
 	if finger and finger.has_method("hide_hint"):
 		finger.hide_hint()
 
+	# 14. Реплика про пчёлку
+	await play_ushastik_voice("beeSwingRu.mp3")
+
+	# ⭐ Меняем персонажа на качелях и карточки на пчёлок
+	await swing_set.show_bee()
+	_active_group = "bee"
+	show_cards_group("bee")
+
 
 # ============================================================
 # РЕАКЦИЯ НА ТИКИ КАЧЕЛЕЙ
 # ============================================================
 func _on_swing_tick(cycle_idx: int, mark_time: float) -> void:
-	print("➡ _on_swing_tick: cycle_idx=", cycle_idx, " mark=", mark_time)
+	print("➡ _on_swing_tick: cycle_idx=", cycle_idx, " mark=", mark_time, " group=", _active_group)
 
 	if not pulse_enabled:
 		return
 
-	var sub_idx := 0 if is_equal_approx(mark_time, 1.0) else 1
-	var card_idx := cycle_idx * 2 + sub_idx
-
-	if card_idx < 0 or card_idx >= hedgehog_cards.size():
+	var cards: Array[Control] = hedgehog_cards if _active_group == "hedgehog" else bee_cards
+	if cards.is_empty():
 		return
 
-	var card := hedgehog_cards[card_idx]
-	print("   пульсирует карточка #", card_idx + 1, ": ", card.name)
+	var card_idx: int = 0
+
+	if _active_group == "hedgehog":
+		# 2 тика на цикл: 1.0 -> 0, 3.0 -> 1
+		var sub_idx := 0 if is_equal_approx(mark_time, 1.0) else 1
+		card_idx = cycle_idx * 2 + sub_idx
+	else:
+		# 4 тика на цикл: 1.0, 2.0, 3.0, 4.0 -> 0..3
+		var sub_idx := int(round(mark_time)) - 1
+		if sub_idx < 0 or sub_idx >= BEE_TICKS.size():
+			return
+		card_idx = (cycle_idx * BEE_TICKS.size() + sub_idx) % cards.size()
+
+	if card_idx < 0 or card_idx >= cards.size():
+		return
+
+	var card := cards[card_idx]
+	print("   пульсирует ", _active_group, " карточка #", card_idx + 1, ": ", card.name)
 
 	if card and card.visible:
 		if swing_set.has_method("flash_active_character"):
-			swing_set.flash_active_character("hedgehog")
+			swing_set.flash_active_character(_active_group)
 
-		play_da_sound()
+		play_character_sound(_active_group)
 		pulse_card(card)
 
 
 # ============================================================
-# ПУЛЬСАЦИЯ ЁЖИКА В КАРТОЧКЕ
+# ПУЛЬСАЦИЯ ПЕРСОНАЖА В КАРТОЧКЕ
 # ============================================================
 func pulse_card(card: Control) -> void:
 	card.z_index = 1
@@ -342,8 +375,17 @@ func play_sfx_from(dir_path: String, file_name: String) -> void:
 	player.play()
 
 
+func play_character_sound(group: String) -> void:
+	var file := "da.mp3" if group == "hedgehog" else "taka.mp3"
+	play_sfx_from(SOUND_DIR_LESSON3, file)
+
+
 func play_da_sound() -> void:
-	play_sfx_from(SOUND_DIR_LESSON3, "da.mp3")
+	play_character_sound("hedgehog")
+
+
+func play_taka_sound() -> void:
+	play_character_sound("bee")
 
 
 func play_ushastik_voice(file_name: String) -> void:
