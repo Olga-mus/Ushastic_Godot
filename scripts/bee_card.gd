@@ -1,55 +1,53 @@
 extends PanelContainer
 
-# ⭐ 1. ДОБАВЛЯЕМ ПЕРЕМЕННЫЕ ДЛЯ ПЕРЕТАСКИВАНИЯ
-@export var card_type: String = "bee" # Тип карточки для проверки ответов
+@export var card_type: String = "bee"
 
 @onready var bee_one = $MarginContainer/HBoxContainer/VBoxContainer
 @onready var bee_two = $MarginContainer/HBoxContainer/VBoxContainer2
 @onready var bee: PanelContainer = $"."
-var can_drag: bool = false # Флаг: можно ли сейчас тащить карточку
 
-# ⭐ НОВАЯ ФУНКЦИЯ: Анимирует пчелок по очереди
-func animate_bees(total_duration: float):
-	var half_time = total_duration / 2.0 # Делим время звука пополам
-	
-	# --- ПЕРВАЯ ПЧЕЛКА ---
-	bee_one.pivot_offset = bee_one.size / 2
-	var tween1 = create_tween()
-	# Быстро увеличиваем (за 20% от половины времени)
-	tween1.tween_property(bee_one, "scale", Vector2(1.4, 1.4), half_time * 0.2)
-	# Плавно возвращаем (за оставшиеся 80% времени)
-	tween1.tween_property(bee_one, "scale", Vector2(1.0, 1.0), half_time * 0.8)
-	
-	# Ждем ровно половину времени звука
-	await get_tree().create_timer(half_time).timeout
-	
-	# --- ВТОРАЯ ПЧЕЛКА ---
-	bee_two.pivot_offset = bee_two.size / 2
-	var tween2 = create_tween()
-	tween2.tween_property(bee_two, "scale", Vector2(1.4, 1.4), half_time * 0.2)
-	tween2.tween_property(bee_two, "scale", Vector2(1.0, 1.0), half_time * 0.8)
+var can_drag: bool = false
+var _tween_one: Tween
+var _tween_two: Tween
 
-
-# ⭐ 3. НОВАЯ ФУНКЦИЯ: Логика перетаскивания (Drag & Drop)
-func _get_drag_data(_at_position):
-	# Если карточка заблокирована — ничего не тащим
-	if not can_drag:
-		return null
-		
-	# Создаем "призрак" карточки, который летит за мышкой/пальцем
-	var preview = duplicate()
-	preview.modulate.a = 0.5
-	set_drag_preview(preview)
-	
-	# Создаем копию карточки, которую бросим в слот
-	var new_card = duplicate()
-	new_card.mouse_filter = Control.MOUSE_FILTER_IGNORE 
-	
-	# Передаем данные в слот
-	return {
-		"type": card_type,
-		"card": new_card 
-	}
 
 func _ready() -> void:
-	pass 
+	pass
+
+
+# ⭐ Пульсирует только одну пчёлку (0 — первая, 1 — вторая)
+func animate_single_bee(bee_index: int, total_duration: float = 0.4) -> void:
+	var target: Control = bee_one if bee_index == 0 else bee_two
+	if not target:
+		return
+
+	var tween_ref: Tween = _tween_one if bee_index == 0 else _tween_two
+	if tween_ref and tween_ref.is_valid():
+		tween_ref.kill()
+
+	target.pivot_offset = target.size / 2.0
+
+	var tween := create_tween()
+	if bee_index == 0:
+		_tween_one = tween
+	else:
+		_tween_two = tween
+
+	# Быстрое увеличение и плавный возврат
+	tween.tween_property(target, "scale", Vector2(1.4, 1.4), total_duration * 0.35)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(target, "scale", Vector2(1.0, 1.0), total_duration * 0.65)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
+# ⭐ Сброс обеих пчёлок в исходное состояние
+func reset_visual() -> void:
+	if _tween_one and _tween_one.is_valid():
+		_tween_one.kill()
+	if _tween_two and _tween_two.is_valid():
+		_tween_two.kill()
+
+	if bee_one:
+		bee_one.scale = Vector2.ONE
+	if bee_two:
+		bee_two.scale = Vector2.ONE

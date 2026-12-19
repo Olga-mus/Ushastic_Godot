@@ -5,11 +5,14 @@ extends Node2D
 # Отвечает за:
 # - показ/скрытие ёжика и пчёлки на сиденье;
 # - сброс угла качелей;
-# - анимацию качания с повторами и звуком метронома;
-# - сигнал тиков (для карточек и звука в уроке);
-# - кратковременную подсветку белого фона сиденья на тик.
+# - анимацию качания с повторами;
+# - сигнал тиков swing_tick (для карточек и подсветки в уроке);
+# - звук метронома только на заданных отметках (sound_marks);
+# - кратковременную подсветку белого фона сиденья.
 # ============================================================
 
+# Сигнал тика: приходит на каждый момент из tick_marks
+# cycle_idx — номер цикла (0..times-1), mark_time — секунда от старта цикла
 signal swing_tick(cycle_idx: int, mark_time: float)
 
 @onready var anim: AnimationPlayer = $AnimationPlayer
@@ -21,7 +24,7 @@ signal swing_tick(cycle_idx: int, mark_time: float)
 # Белый фон сиденья (Panel)
 @onready var seat_panel: Panel = find_child("Panel", true, false) as Panel
 
-# Цвет вспышки для каждого персонажа (фон по умолчанию — белый)
+# Цвета вспышки для каждого персонажа (фон по умолчанию — белый)
 const FLASH_COLOR_HEDGEHOG := Color(1.0, 0.68, 0.25, 1.0) # яркий персиково-оранжевый
 const FLASH_COLOR_BEE := Color(1.0, 0.86, 0.15, 1.0)      # яркий жёлтый
 
@@ -141,7 +144,10 @@ func reset_swing() -> void:
 # ============================================================
 # АНИМАЦИЯ КАЧАНИЯ + МЕТРОНОМ
 # ============================================================
-func swing_set(times: int = 1, tick_marks: Array = [1.0, 3.0]) -> void:
+# times — число циклов анимации "swing"
+# tick_marks — секунды, когда летит сигнал swing_tick (для подсветки)
+# sound_marks — секунды, когда должен звучать метроном (если пустой — на всех tick_marks)
+func swing_set(times: int = 1, tick_marks: Array = [1.0, 3.0], sound_marks: Array = []) -> void:
 	if is_playing or times <= 0:
 		return
 
@@ -156,7 +162,7 @@ func swing_set(times: int = 1, tick_marks: Array = [1.0, 3.0]) -> void:
 		_cycle_id += 1
 		var current_cycle := _cycle_id
 
-		_play_metronome_ticks(current_run, current_cycle, i, tick_marks)
+		_play_metronome_ticks(current_run, current_cycle, i, tick_marks, sound_marks)
 
 		await anim.animation_finished
 
@@ -167,7 +173,13 @@ func swing_set(times: int = 1, tick_marks: Array = [1.0, 3.0]) -> void:
 	is_playing = false
 
 
-func _play_metronome_ticks(run_id: int, cycle_id: int, cycle_idx: int, tick_marks: Array) -> void:
+func _play_metronome_ticks(
+	run_id: int,
+	cycle_id: int,
+	cycle_idx: int,
+	tick_marks: Array,
+	sound_marks: Array = []
+) -> void:
 	var elapsed: float = 0.0
 
 	for mark in tick_marks:
@@ -181,6 +193,18 @@ func _play_metronome_ticks(run_id: int, cycle_id: int, cycle_idx: int, tick_mark
 			return
 
 		elapsed = target_time
-		metronome.play()
-		print("🔔 tick: cycle=", cycle_idx, " mark=", target_time)
+
+		# Метроном играет либо на всех тиках (если sound_marks пуст),
+		# либо только на отметках из sound_marks
+		var play_metronome := sound_marks.is_empty()
+		if not play_metronome:
+			for sm in sound_marks:
+				if is_equal_approx(float(sm), target_time):
+					play_metronome = true
+					break
+
+		if play_metronome:
+			metronome.play()
+
+		print("🔔 tick: cycle=", cycle_idx, " mark=", target_time, " metro=", play_metronome)
 		swing_tick.emit(cycle_idx, target_time)

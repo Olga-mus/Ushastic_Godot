@@ -2,7 +2,8 @@ extends Control
 
 # ============================================================
 # УРОК 7: «Качели в лесу» (Ёжик и пчёлки)
-# Метроном у пчёлки теперь стучит так же, как у ёжика: [1.0, 3.0]
+# Карточки собираются в визуальном порядке HBox.
+# Пчёлка: 1 карточка = 2 тика (2 пчелы по очереди).
 # ============================================================
 
 # ------------------------------------------------------------
@@ -15,13 +16,16 @@ const SOUND_DIR_LESSON1 := "res://assets/sounds/lesson1/"
 const SOUND_DIR_LESSON3 := "res://assets/sounds/lesson3/"
 
 const SFX_POOL_SIZE := 4
-
-# Время опускания пальца в show_single_knock (1.0 сек)
 const FINGER_DOWN_TIME := 1.0
 
-# Тики метронома/пульсации (одинаковые для ёжика и пчёлки)
+# Ёжик: раз в 2 секунды
 const HEDGEHOG_TICKS := [1.0, 3.0]
-const BEE_TICKS := [1.0, 3.0]
+
+# Пчёлка:
+# BEE_TICKS — тики каждую 1 сек (пульсация пчелы + вспышка)
+# BEE_SOUND_MARKS — taka.mp3 и метроном раз в 2 сек (1.0 и 3.0)
+const BEE_TICKS := [1.0, 2.0, 3.0, 4.0]
+const BEE_SOUND_MARKS := [1.0, 3.0]
 
 # ------------------------------------------------------------
 # ССЫЛКИ НА УЗЛЫ СЦЕНЫ
@@ -36,21 +40,9 @@ const BEE_TICKS := [1.0, 3.0]
 @onready var cards_container_h_box: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox
 @onready var finger: Control = $MarginContainer/VBoxContainer/PersonsContainer/StumpButton/Finger
 
-# 4 карточки ёжиков
-@onready var hedgehog_cards: Array[Control] = [
-	cards_container_h_box.get_node("Hedgehog_Card_Container"),
-	cards_container_h_box.get_node("Hedgehog_Card_Container2"),
-	cards_container_h_box.get_node("Hedgehog_Card_Container3"),
-	cards_container_h_box.get_node("Hedgehog_Card_Container4"),
-]
-
-# 4 карточки пчёлок
-@onready var bee_cards: Array[Control] = [
-	cards_container_h_box.get_node("Bee_Card_Container"),
-	cards_container_h_box.get_node("Bee_Card_Container2"),
-	cards_container_h_box.get_node("Bee_Card_Container3"),
-	cards_container_h_box.get_node("Bee_Card_Container4"),
-]
+# Динамические массивы карточек (заполняются в визуальном порядке)
+var hedgehog_cards: Array[Control] = []
+var bee_cards: Array[Control] = []
 
 # ------------------------------------------------------------
 # ПЕРЕМЕННЫЕ ЛОГИКИ
@@ -59,10 +51,11 @@ var _card_tweens: Dictionary = {}
 var pulse_enabled: bool = false
 var _finger_hint_enabled: bool = false
 
-# Текущая группа: "hedgehog" или "bee"
 var _active_group: String = "hedgehog"
-
 var _sfx_pool: Array[AudioStreamPlayer] = []
+
+# Счётчик тиков пчёлки: 0 -> карточка 0 пчела 0, 1 -> карточка 0 пчела 1, ...
+var _bee_tick_counter: int = 0
 
 
 # ============================================================
@@ -71,6 +64,7 @@ var _sfx_pool: Array[AudioStreamPlayer] = []
 func _ready() -> void:
 	print("--- Урок 7 загружен ---")
 
+	_collect_cards()
 	_init_sfx_pool()
 
 	cards_container_v_box.hide()
@@ -91,6 +85,22 @@ func _ready() -> void:
 
 	if not start_button.pressed.is_connected(_on_start_button_pressed):
 		start_button.pressed.connect(_on_start_button_pressed)
+
+
+# Собираем карточки в порядке их следования в HBox (визуальный порядок)
+func _collect_cards() -> void:
+	hedgehog_cards.clear()
+	bee_cards.clear()
+
+	for child in cards_container_h_box.get_children():
+		var n := child.name.to_lower()
+		if n.begins_with("hedgehog"):
+			hedgehog_cards.append(child)
+		elif n.begins_with("bee"):
+			bee_cards.append(child)
+
+	print("Карточки ёжиков (порядок HBox): ", hedgehog_cards.map(func(c): return c.name))
+	print("Карточки пчёлок (порядок HBox): ", bee_cards.map(func(c): return c.name))
 
 
 func _init_sfx_pool() -> void:
@@ -140,7 +150,7 @@ func _run_finger_sync(times: int, tick_marks: Array) -> void:
 
 
 # ============================================================
-# ЭТАП 1: СТАРТ И ЗНАКОМСТВО
+# ЭТАП 1: СТАРТ И ЗНАКОМСТВО (ЁЖИК)
 # ============================================================
 func _on_start_button_pressed() -> void:
 	print("--- Нажата кнопка Начать (урок 7) ---")
@@ -189,9 +199,7 @@ func _on_start_button_pressed() -> void:
 	# 11. Реплика «Повторяй за мной»
 	await play_ushastik_voice("repeatSwingRu.mp3")
 
-	# ⭐ Переходный блок: ёжик остаётся на качелях,
-	# 2 цикла (4 стука метронома) без пульсации карточек,
-	# пенёк разблокируется и начинает пульсировать
+	# ⭐ Переход: 2 цикла (4 стука метронома), пенёк начинает мигать
 	print("--- Переход: 4 стука метронома + пенёк начинает мигать ---")
 
 	if stump_button.has_method("set_locked"):
@@ -202,38 +210,40 @@ func _on_start_button_pressed() -> void:
 	pulse_enabled = false
 	await swing_set.swing_set(2, HEDGEHOG_TICKS)
 
-	# ⭐ Включаем палец на 4 цикла (2 цикла шаг 12 + 2 цикла шаг 13)
+	# ⭐ Палец на 4 цикла
 	_finger_hint_enabled = true
 	_run_finger_sync(4, HEDGEHOG_TICKS)
 
-	# 12. 2 цикла с пульсацией (4 карточки) + палец стучит в ритм (1–4)
+	# 12. 2 цикла с пульсацией + палец
 	pulse_enabled = true
 	await swing_set.swing_set(2, HEDGEHOG_TICKS)
 	pulse_enabled = false
 
-	# 13. Ещё 2 цикла с пульсацией (4 карточки) + палец стучит в ритм (1–4)
+	# 13. Ещё 2 цикла с пульсацией + палец
 	pulse_enabled = true
 	await swing_set.swing_set(2, HEDGEHOG_TICKS)
 	pulse_enabled = false
 
-	# ⭐ После повторов выключаем и прячем палец
 	_finger_hint_enabled = false
 	if finger and finger.has_method("hide_hint"):
 		finger.hide_hint()
 
-	# 14. Реплика про пчёлку
+	# ========================================================
+	# ЭТАП 2: ЗНАКОМСТВО С ПЧЁЛКОЙ
+	# ========================================================
 	await play_ushastik_voice("beeSwingRu.mp3")
 
-	# ⭐ Сажаем пчёлку на качели
 	await swing_set.show_bee()
 	_active_group = "bee"
 
-	# ⭐ Меняем карточки ёжиков на карточки пчёлок (не скрываем, а заменяем)
 	show_cards_group("bee")
+	await get_tree().create_timer(0.5).timeout
 
-	# ⭐ Просто качаем как метроном (как у ёжиков: тики [1.0, 3.0])
+	# ⭐ Сбрасываем счётчик тиков пчёлки и запускаем пульсацию
+	_bee_tick_counter = 0
+	pulse_enabled = true
+	await swing_set.swing_set(2, BEE_TICKS, BEE_SOUND_MARKS)
 	pulse_enabled = false
-	await swing_set.swing_set(2, BEE_TICKS)
 
 
 # ============================================================
@@ -242,56 +252,127 @@ func _on_start_button_pressed() -> void:
 func _on_swing_tick(cycle_idx: int, mark_time: float) -> void:
 	print("➡ _on_swing_tick: cycle_idx=", cycle_idx, " mark=", mark_time, " group=", _active_group)
 
+	# Является ли тик моментом для звука (для пчёлки — 1.0 и 3.0)
+	var is_sound_tick := false
+	if _active_group == "bee":
+		for sm in BEE_SOUND_MARKS:
+			if is_equal_approx(float(sm), mark_time):
+				is_sound_tick = true
+				break
+
 	if not pulse_enabled:
+		if _active_group == "bee":
+			if swing_set.has_method("flash_active_character"):
+				swing_set.flash_active_character("bee")
+			if is_sound_tick:
+				play_taka_sound()
 		return
 
 	var cards: Array[Control] = hedgehog_cards if _active_group == "hedgehog" else bee_cards
 	if cards.is_empty():
 		return
 
-	# Оба персонажа теперь имеют 2 тика на цикл: 1.0 -> 0, 3.0 -> 1
-	var sub_idx := 0 if is_equal_approx(mark_time, 1.0) else 1
-	var card_idx := (cycle_idx * 2 + sub_idx) % cards.size()
+	var card_idx: int = 0
+	var beat_idx: int = 0
+
+	if _active_group == "hedgehog":
+		# Ёжик: 1 тик = 1 карточка
+		var ticks: Array = HEDGEHOG_TICKS
+		var sub_idx: int = -1
+		for i in range(ticks.size()):
+			if is_equal_approx(float(ticks[i]), mark_time):
+				sub_idx = i
+				break
+		if sub_idx < 0:
+			return
+		card_idx = (cycle_idx * ticks.size() + sub_idx) % cards.size()
+	else:
+		# Пчёлка: счётчик гарантирует порядок
+		card_idx = int(_bee_tick_counter / 2.0) % cards.size()
+		beat_idx = _bee_tick_counter % 2
+		_bee_tick_counter += 1
 
 	if card_idx < 0 or card_idx >= cards.size():
 		return
 
 	var card := cards[card_idx]
-	print("   пульсирует ", _active_group, " карточка #", card_idx + 1, ": ", card.name)
+	print("   пульсирует ", _active_group, " карточка #", card_idx + 1,
+		" (пчела ", beat_idx + 1, "): ", card.name)
 
 	if card and card.visible:
 		if swing_set.has_method("flash_active_character"):
 			swing_set.flash_active_character(_active_group)
 
-		play_character_sound(_active_group)
-		pulse_card(card)
+		if _active_group == "hedgehog":
+			play_da_sound()
+			pulse_card(card)
+		else:
+			if is_sound_tick:
+				play_taka_sound()
+			pulse_bee_card(card, beat_idx)
 
 
 # ============================================================
-# ПУЛЬСАЦИЯ ПЕРСОНАЖА В КАРТОЧКЕ
+# ПУЛЬСАЦИЯ ПЧЁЛКИ В КАРТОЧКЕ (по очереди 1-я, 2-я)
+# ============================================================
+func pulse_bee_card(card: Control, beat_idx: int) -> void:
+	var bee_nodes := _get_bee_nodes(card)
+	var target: Control = card
+
+	if bee_nodes.size() > 0:
+		var clamped_idx := clampi(beat_idx, 0, bee_nodes.size() - 1)
+		target = bee_nodes[clamped_idx]
+
+	print("      целевой узел пчелы: ", target.name, " (всего узлов: ", bee_nodes.size(), ")")
+	pulse_control(target, card)
+
+
+# Возвращает список VBoxContainer внутри HBoxContainer карточки (две пчелы)
+func _get_bee_nodes(card: Control) -> Array[Control]:
+	var result: Array[Control] = []
+
+	var hbox := card.find_child("HBoxContainer", true, false) as HBoxContainer
+	if hbox:
+		for child in hbox.get_children():
+			if child is VBoxContainer:
+				result.append(child)
+
+	# Фолбэк: все VBoxContainer внутри карточки
+	if result.is_empty():
+		for node in card.find_children("VBoxContainer", "VBoxContainer", true, false):
+			result.append(node)
+
+	if result.is_empty():
+		result.append(card)
+
+	return result
+
+
+# ============================================================
+# ПУЛЬСАЦИЯ ЁЖИКА В КАРТОЧКЕ
 # ============================================================
 func pulse_card(card: Control) -> void:
-	card.z_index = 1
-
 	var inner := card.get_node_or_null("MarginContainer/VBoxContainer") as Control
 	if not inner:
 		inner = card.find_child("VBoxContainer", true, false) as Control
-	if not inner:
-		card.z_index = 0
-		return
+	pulse_control(inner if inner else card, card)
 
-	var id := inner.get_instance_id()
+
+func pulse_control(control: Control, card: Control) -> void:
+	card.z_index = 1
+
+	var id := control.get_instance_id()
 	if _card_tweens.has(id) and _card_tweens[id] and _card_tweens[id].is_valid():
 		_card_tweens[id].kill()
 
-	inner.pivot_offset = inner.size / 2.0
+	control.pivot_offset = control.size / 2.0
 
 	var tween := create_tween()
 	_card_tweens[id] = tween
 
-	tween.tween_property(inner, "scale", Vector2(1.2, 1.2), CARD_PULSE_DURATION * 0.5)\
+	tween.tween_property(control, "scale", Vector2(1.2, 1.2), CARD_PULSE_DURATION * 0.5)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tween.tween_property(inner, "scale", Vector2(1.0, 1.0), CARD_PULSE_DURATION * 0.5)\
+	tween.tween_property(control, "scale", Vector2(1.0, 1.0), CARD_PULSE_DURATION * 0.5)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 	tween.tween_callback(func() -> void:
@@ -343,15 +424,28 @@ func show_cards_group(group: String) -> void:
 
 
 func _reset_card_visual(card: Control) -> void:
-	var inner := card.get_node_or_null("MarginContainer/VBoxContainer") as Control
-	if not inner:
-		inner = card.find_child("VBoxContainer", true, false) as Control
+	# Сброс через метод самой карточки (если есть)
+	if card.has_method("reset_visual"):
+		card.reset_visual()
 
+	# Сброс всех VBoxContainer (для пчёлок — две пчелы)
+	var bee_nodes := _get_bee_nodes(card)
+	for node in bee_nodes:
+		if node:
+			var id := node.get_instance_id()
+			if _card_tweens.has(id) and _card_tweens[id] and _card_tweens[id].is_valid():
+				_card_tweens[id].kill()
+			_card_tweens.erase(id)
+			if node is Control:
+				node.scale = Vector2.ONE
+
+	# Сброс вложенного контейнера ёжика
+	var inner := card.get_node_or_null("MarginContainer/VBoxContainer") as Control
 	if inner:
-		var id := inner.get_instance_id()
-		if _card_tweens.has(id) and _card_tweens[id] and _card_tweens[id].is_valid():
-			_card_tweens[id].kill()
-		_card_tweens.erase(id)
+		var id2 := inner.get_instance_id()
+		if _card_tweens.has(id2) and _card_tweens[id2] and _card_tweens[id2].is_valid():
+			_card_tweens[id2].kill()
+		_card_tweens.erase(id2)
 		inner.scale = Vector2.ONE
 
 	card.scale = Vector2.ONE
