@@ -397,7 +397,16 @@ func _show_task_button() -> void:
 func _on_task_button_pressed() -> void:
 	print("--- Нажата кнопка Задание (урок 7) ---")
 	start_button.hide()
-	# Здесь будет запуск этапа «Задание»
+
+	# ⭐ Скрываем героев на карточках, не ломая верстку
+	_hide_card_characters_keep_layout()
+
+	# ⭐ Скрываем героев на качелях, не ломая верстку
+	if swing_set.has_method("hide_characters_keep_layout"):
+		swing_set.hide_characters_keep_layout()
+	else:
+		swing_set.show_none()
+
 	await play_ushastik_voice("clapTaskRu.mp3")
 
 
@@ -600,3 +609,24 @@ func play_ushastik_voice_1(file_name: String) -> void:
 	voice_player.play()
 	await voice_player.finished
 	await pause_between_replica()
+	
+# Скрывает персонажей на карточках, но оставляет место в HBox (без сдвига верстки)
+func _hide_card_characters_keep_layout() -> void:
+	# Ёжики: контент внутри MarginContainer/VBoxContainer
+	for card in hedgehog_cards:
+		if not card:
+			continue
+		var content := card.get_node_or_null("MarginContainer/VBoxContainer") as Control
+		if content:
+			content.modulate.a = 0.0
+
+	# Пчёлки: два VBoxContainer внутри MarginContainer/HBoxContainer
+	for card in bee_cards:
+		if not card:
+			continue
+		var c1 := card.get_node_or_null("MarginContainer/HBoxContainer/VBoxContainer") as Control
+		var c2 := card.get_node_or_null("MarginContainer/HBoxContainer/VBoxContainer2") as Control
+		if c1:
+			c1.modulate.a = 0.0
+		if c2:
+			c2.modulate.a = 0.0
