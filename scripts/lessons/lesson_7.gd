@@ -2,6 +2,7 @@ extends Control
 
 # ============================================================
 # УРОК 7: «Качели в лесу» (Ёжик и пчёлки)
+# Метроном у пчёлки теперь стучит так же, как у ёжика: [1.0, 3.0]
 # ============================================================
 
 # ------------------------------------------------------------
@@ -18,9 +19,9 @@ const SFX_POOL_SIZE := 4
 # Время опускания пальца в show_single_knock (1.0 сек)
 const FINGER_DOWN_TIME := 1.0
 
-# Тики метронома/пульсации
+# Тики метронома/пульсации (одинаковые для ёжика и пчёлки)
 const HEDGEHOG_TICKS := [1.0, 3.0]
-const BEE_TICKS := [1.0, 2.0, 3.0, 4.0]
+const BEE_TICKS := [1.0, 3.0]
 
 # ------------------------------------------------------------
 # ССЫЛКИ НА УЗЛЫ СЦЕНЫ
@@ -158,7 +159,7 @@ func _on_start_button_pressed() -> void:
 	# 4. Качание пустых качелей (2 цикла)
 	await play_ushastik_voice("watchSwingRu.mp3")
 	pulse_enabled = false
-	await swing_set.swing_set(2)
+	await swing_set.swing_set(2, HEDGEHOG_TICKS)
 
 	# 5. Реплика про ёжика
 	await play_ushastik_voice("hedgehogSwingRu.mp3")
@@ -173,7 +174,7 @@ func _on_start_button_pressed() -> void:
 
 	# 8. Простое качание 2 цикла
 	pulse_enabled = false
-	await swing_set.swing_set(2)
+	await swing_set.swing_set(2, HEDGEHOG_TICKS)
 
 	# 9. 2 цикла с пульсацией карточек (1–4)
 	pulse_enabled = true
@@ -223,10 +224,16 @@ func _on_start_button_pressed() -> void:
 	# 14. Реплика про пчёлку
 	await play_ushastik_voice("beeSwingRu.mp3")
 
-	# ⭐ Меняем персонажа на качелях и карточки на пчёлок
+	# ⭐ Сажаем пчёлку на качели
 	await swing_set.show_bee()
 	_active_group = "bee"
+
+	# ⭐ Меняем карточки ёжиков на карточки пчёлок (не скрываем, а заменяем)
 	show_cards_group("bee")
+
+	# ⭐ Просто качаем как метроном (как у ёжиков: тики [1.0, 3.0])
+	pulse_enabled = false
+	await swing_set.swing_set(2, BEE_TICKS)
 
 
 # ============================================================
@@ -242,18 +249,9 @@ func _on_swing_tick(cycle_idx: int, mark_time: float) -> void:
 	if cards.is_empty():
 		return
 
-	var card_idx: int = 0
-
-	if _active_group == "hedgehog":
-		# 2 тика на цикл: 1.0 -> 0, 3.0 -> 1
-		var sub_idx := 0 if is_equal_approx(mark_time, 1.0) else 1
-		card_idx = cycle_idx * 2 + sub_idx
-	else:
-		# 4 тика на цикл: 1.0, 2.0, 3.0, 4.0 -> 0..3
-		var sub_idx := int(round(mark_time)) - 1
-		if sub_idx < 0 or sub_idx >= BEE_TICKS.size():
-			return
-		card_idx = (cycle_idx * BEE_TICKS.size() + sub_idx) % cards.size()
+	# Оба персонажа теперь имеют 2 тика на цикл: 1.0 -> 0, 3.0 -> 1
+	var sub_idx := 0 if is_equal_approx(mark_time, 1.0) else 1
+	var card_idx := (cycle_idx * 2 + sub_idx) % cards.size()
 
 	if card_idx < 0 or card_idx >= cards.size():
 		return
