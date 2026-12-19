@@ -41,6 +41,12 @@ const HEDGEHOG_TICKS := [1.0, 3.0]
 const BEE_TICKS := [1.0, 2.0, 3.0, 3.9]
 const BEE_SOUND_MARKS := [1.0, 3.0]
 
+# Ожидаемые удары пальцем/ребёнка для пчёлки за один цикл
+const BEE_TAP_MARKS := [1.0, 2.0, 3.0, 4.0]
+
+# Допуск по времени для тапов ребёнка (сек)
+const TAP_TOLERANCE := 0.45
+
 # Комбинации для задания (3 персонажа в последовательности)
 const TASK_COMBOS := [
 	["hedgehog", "bee", "hedgehog"],
@@ -89,6 +95,14 @@ var _next_bee_card_index: int = 0
 # Последняя выбранная комбинация задания (чтобы не повторять подряд)
 var _last_task_combo: Array = []
 
+# Компонент прогресса урока
+var progress: LessonProgress
+
+# Сбор тапов по пеньку
+var _tap_collecting: bool = false
+var _tap_times: Array[float] = []
+var _tap_start_time: float = 0.0
+
 
 # ============================================================
 # ИНИЦИАЛИЗАЦИЯ
@@ -98,6 +112,11 @@ func _ready() -> void:
 
 	_collect_cards()
 	_init_sfx_pool()
+
+	# Создаём общий компонент прогресса урока
+	progress = LessonProgress.new()
+	add_child(progress)
+	progress.setup(self)
 
 	# Прячем всё лишнее до нажатия «Начать»
 	cards_container_v_box.hide()
@@ -123,6 +142,10 @@ func _ready() -> void:
 	# Подключаем кнопку «Начать»
 	if not start_button.pressed.is_connected(_on_start_button_pressed):
 		start_button.pressed.connect(_on_start_button_pressed)
+
+	# Слушаем тапы по пеньку для проверки ритма
+	if not stump_button.pressed.is_connected(_on_stump_tap):
+		stump_button.pressed.connect(_on_stump_tap)
 
 
 # Собираем карточки в порядке их следования в HBox
@@ -160,6 +183,84 @@ func _get_free_sfx_player() -> AudioStreamPlayer:
 
 
 # ============================================================
+# СЧИТЫВАНИЕ ТАПОВ ПО ПЕНЬКУ И ПРОВЕРКА РИТМА
+# ============================================================
+func _on_stump_tap() -> void:
+	if not _tap_collecting:
+		return
+
+	var t: float = Time.get_ticks_msec() / 1000.0 - _tap_start_time
+	_tap_times.append(t)
+	print("👆 Тап по пеньку: ", t)
+
+
+# Возвращает длину цикла анимации "swing" (обычно 4.0 сек)
+func _get_cycle_length() -> float:
+	var anim_player = swing_set.get_node_or_null("AnimationPlayer")
+	if anim_player and anim_player.has_animation("swing"):
+		return anim_player.get_animation("swing").length
+	return 4.0
+
+
+# Строит список ожидаемых моментов тапов на cycles циклов
+func _build_expected_taps(group: String, cycles: int) -> Array[float]:
+	var result: Array[float] = []
+	var cycle_length: float = _get_cycle_length()
+
+	for c in range(cycles):
+		var base: float = c * cycle_length
+		if group == "hedgehog":
+			for m in HEDGEHOG_TICKS:
+				result.append(base + float(m))
+		else:
+			for m in BEE_TAP_MARKS:
+				result.append(base + float(m))
+
+	return result
+
+
+# Считает, сколько ожидаемых тапов ребёнок попал в допуск
+func _count_rhythm_hits(expected: Array[float], actual: Array[float], tolerance: float) -> int:
+	var used: Array[bool] = []
+	used.resize(actual.size())
+	for i in range(used.size()):
+		used[i] = false
+
+	var hits: int = 0
+
+	for e in expected:
+		var best_i: int = -1
+		var best_diff: float = 999.0
+
+		for i in range(actual.size()):
+			if used[i]:
+				continue
+
+			var d: float = abs(actual[i] - e)
+			if d <= tolerance and d < best_diff:
+				best_diff = d
+				best_i = i
+
+		if best_i >= 0:
+			used[best_i] = true
+			hits += 1
+
+	return hits
+
+
+# Проверяет ритм: засчитываем, если попаданий больше половины
+func _evaluate_taps(expected: Array[float], actual: Array[float]) -> Dictionary:
+	var hits: int = _count_rhythm_hits(expected, actual, TAP_TOLERANCE)
+	var required: int = int(floor(expected.size() * 0.5)) + 1
+	var correct: bool = hits >= required
+
+	print("🎯 Тапы: попаданий ", hits, " из ", expected.size(),
+		", нужно >= ", required, " -> ", "ВЕРНО" if correct else "НЕВЕРНО")
+
+	return {"hits": hits, "required": required, "correct": correct}
+
+
+# ============================================================
 # ПАУЗА МЕЖДУ РЕПЛИКАМИ
 # ============================================================
 func pause_between_replica() -> void:
@@ -171,11 +272,7 @@ func pause_between_replica() -> void:
 # ============================================================
 # Ёжик: 1 медленный удар за 2 сек (опускание пальца 1.0 сек)
 func _run_finger_sync(times: int, tick_marks: Array) -> void:
-	var cycle_length: float = 4.0
-	var anim_player = swing_set.get_node_or_null("AnimationPlayer")
-	if anim_player and anim_player.has_animation("swing"):
-		cycle_length = anim_player.get_animation("swing").length
-
+	var cycle_length: float = _get_cycle_length()
 	var elapsed: float = 0.0
 
 	for c in range(times):
@@ -200,11 +297,7 @@ func _run_finger_sync(times: int, tick_marks: Array) -> void:
 
 # Пчёлка: 2 быстрых удара за 2 сек (первый через 0.5 сек после старта)
 func _run_bee_finger_sync(times: int) -> void:
-	var cycle_length: float = 4.0
-	var anim_player = swing_set.get_node_or_null("AnimationPlayer")
-	if anim_player and anim_player.has_animation("swing"):
-		cycle_length = anim_player.get_animation("swing").length
-
+	var cycle_length: float = _get_cycle_length()
 	var elapsed: float = 0.0
 
 	for c in range(times):
@@ -422,25 +515,41 @@ func _on_task_button_pressed() -> void:
 
 	# Проигрываем блок для каждого персонажа по очереди
 	for group in combo:
-		await _play_task_block(group)
+		while true:
+			var ok: bool = await _play_task_block(group)
+
+			if ok:
+				# Верно: Ушастик радуется, звучит successRu, закрашивается морковка
+				await progress.on_correct_answer()
+				await get_tree().create_timer(1.0).timeout
+				break
+			else:
+				# Неверно: Ушастик грустит, звучит failRu, повторяем этот же блок
+				await progress.on_wrong_answer()
+				await get_tree().create_timer(1.0).timeout
+
+	# Все 3 блока пройдены — победа и конфетти
+	await progress.trigger_victory()
 
 
 # Выбирает случайную комбинацию задания (с защитой от повтора подряд)
 func _pick_random_task_combo() -> Array:
 	var combo: Array = []
 	var guard := 0
+
 	while guard < 10:
 		combo = TASK_COMBOS[randi() % TASK_COMBOS.size()]
 		if combo != _last_task_combo:
 			break
 		guard += 1
+
 	_last_task_combo = combo
 	return combo
 
 
 # Проигрывает один блок задания для выбранного персонажа:
-# показ -> простое качание -> пульсация пенька -> палец -> качание с пульсацией
-func _play_task_block(group: String) -> void:
+# показ -> простое качание -> пульсация пенька -> палец + сбор тапов -> проверка
+func _play_task_block(group: String) -> bool:
 	_active_group = group
 
 	# Сажаем персонажа на качели и показываем его карточки
@@ -461,14 +570,19 @@ func _play_task_block(group: String) -> void:
 	if stump_button.has_method("start_pulse"):
 		stump_button.start_pulse()
 
-	# 3. Включаем палец-подсказку на 4 цикла
+	# 3. Начинаем сбор тапов до старта пальца и пульсации карточек
+	_tap_times.clear()
+	_tap_start_time = Time.get_ticks_msec() / 1000.0
+	_tap_collecting = true
+
+	# 4. Включаем палец-подсказку на 4 цикла
 	_finger_hint_enabled = true
 	if group == "hedgehog":
 		_run_finger_sync(4, HEDGEHOG_TICKS)
 	else:
 		_run_bee_finger_sync(4)
 
-	# 4. Два прохода по 2 цикла с пульсацией карточек + палец
+	# 5. Два прохода по 2 цикла с пульсацией карточек + палец
 	if group == "bee":
 		_next_bee_card_index = 0
 	await _swing_group(group, 2, true)
@@ -477,7 +591,13 @@ func _play_task_block(group: String) -> void:
 		_next_bee_card_index = 0
 	await _swing_group(group, 2, true)
 
-	# 5. Прячем палец и блокируем пенёк перед следующим персонажем
+	# Небольшая пауза, чтобы успеть поймать последние тапы
+	await get_tree().create_timer(0.6).timeout
+
+	# 6. Останавливаем сбор тапов
+	_tap_collecting = false
+
+	# 7. Прячем палец и блокируем пенёк
 	_finger_hint_enabled = false
 	if finger and finger.has_method("hide_hint"):
 		finger.hide_hint()
@@ -487,8 +607,14 @@ func _play_task_block(group: String) -> void:
 	if stump_button.has_method("stop_pulse"):
 		stump_button.stop_pulse()
 
+	# 8. Строим ожидаемые тапы и проверяем
+	var expected: Array[float] = _build_expected_taps(group, 4)
+	var result: Dictionary = _evaluate_taps(expected, _tap_times)
+
 	# Небольшая пауза перед следующим блоком
 	await get_tree().create_timer(0.5).timeout
+
+	return bool(result.get("correct", false))
 
 
 # Универсальный запуск качелей для нужного персонажа
@@ -508,7 +634,6 @@ func _on_swing_tick(cycle_idx: int, mark_time: float) -> void:
 	print("➡ _on_swing_tick: cycle_idx=", cycle_idx, " mark=", mark_time, " group=", _active_group)
 
 	# ⭐ Подсветка сиденья качелей на каждый тик активного персонажа
-	# (работает всегда как визуальный метроном, независимо от pulse_enabled)
 	if _active_group == "bee":
 		if swing_set.has_method("flash_active_character"):
 			swing_set.flash_active_character("bee")
