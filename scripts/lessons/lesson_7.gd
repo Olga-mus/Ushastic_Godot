@@ -18,13 +18,15 @@ const SOUND_DIR_LESSON3 := "res://assets/sounds/lesson3/"
 
 const SFX_POOL_SIZE := 4
 const FINGER_DOWN_TIME := 1.0
+const BEE_FINGER_DOWN_TIME := 0.5
+
+# Пауза до и после каждой реплики (сек)
+const REPLICA_PAUSE := 1.0
 
 # Ёжик: раз в 2 секунды
 const HEDGEHOG_TICKS := [1.0, 3.0]
 
 # Пчёлка:
-# BEE_TICKS — тики каждую 1 сек (вспышка сиденья)
-# BEE_SOUND_MARKS — запуск taka.mp3 и animate_bees(2.0) раз в 2 сек
 const BEE_TICKS := [1.0, 2.0, 3.0, 4.0]
 const BEE_SOUND_MARKS := [1.0, 3.0]
 
@@ -121,6 +123,13 @@ func _get_free_sfx_player() -> AudioStreamPlayer:
 
 
 # ============================================================
+# ПАУЗА МЕЖДУ РЕПЛИКАМИ
+# ============================================================
+func pause_between_replica() -> void:
+	await get_tree().create_timer(REPLICA_PAUSE).timeout
+
+
+# ============================================================
 # СИНХРОНИЗАЦИЯ ПАЛЬЦА С ТИКАМИ КАЧЕЛЕЙ
 # ============================================================
 func _run_finger_sync(times: int, tick_marks: Array) -> void:
@@ -144,10 +153,37 @@ func _run_finger_sync(times: int, tick_marks: Array) -> void:
 				if not _finger_hint_enabled:
 					return
 
-			elapsed = max(elapsed, start_time)
+			elapsed = maxf(elapsed, start_time)
 
 			if finger and finger.has_method("show_single_knock"):
 				finger.show_single_knock(false)
+
+
+func _run_bee_finger_sync(times: int) -> void:
+	var cycle_length: float = 4.0
+	var anim_player = swing_set.get_node_or_null("AnimationPlayer")
+	if anim_player and anim_player.has_animation("swing"):
+		cycle_length = anim_player.get_animation("swing").length
+
+	var elapsed: float = 0.0
+
+	for c in range(times):
+		for pair_start in [1.0, 3.0]:
+			if not _finger_hint_enabled:
+				return
+
+			var start_time: float = c * cycle_length + float(pair_start) - BEE_FINGER_DOWN_TIME
+			var wait_time: float = start_time - elapsed
+
+			if wait_time > 0.0:
+				await get_tree().create_timer(wait_time).timeout
+				if not _finger_hint_enabled:
+					return
+
+			elapsed = maxf(elapsed, start_time)
+
+			if finger and finger.has_method("show_bee_knock"):
+				finger.show_bee_knock(false)
 
 
 # ============================================================
@@ -157,7 +193,7 @@ func _on_start_button_pressed() -> void:
 	print("--- Нажата кнопка Начать (урок 7) ---")
 	start_button.hide()
 
-	# 1. Приветствие
+	# 1. Приветствие (с паузами 1 сек до и после)
 	await play_ushastik_voice("greetingRu.mp3")
 
 	# 2. Показ элементов
@@ -211,7 +247,7 @@ func _on_start_button_pressed() -> void:
 	pulse_enabled = false
 	await swing_set.swing_set(2, HEDGEHOG_TICKS)
 
-	# ⭐ Палец на 4 цикла
+	# ⭐ Палец на 4 цикла (ёжик)
 	_finger_hint_enabled = true
 	_run_finger_sync(4, HEDGEHOG_TICKS)
 
@@ -232,19 +268,71 @@ func _on_start_button_pressed() -> void:
 	# ========================================================
 	# ЭТАП 2: ЗНАКОМСТВО С ПЧЁЛКОЙ
 	# ========================================================
+	if stump_button.has_method("set_locked"):
+		stump_button.set_locked(true)
+	if stump_button.has_method("stop_pulse"):
+		stump_button.stop_pulse()
+
 	await play_ushastik_voice("beeSwingRu.mp3")
 
+	# Сажаем пчёлку на качели
 	await swing_set.show_bee()
 	_active_group = "bee"
 
+	# Показываем карточки пчёлок
 	show_cards_group("bee")
-	await get_tree().create_timer(0.5).timeout
 
-	# ⭐ 2 цикла * 2 карточки = 4 карточки пчёлок (по 2 пчелы в каждой)
+	# ⭐ Простое качание с пчёлкой 2 цикла (без пульсации карточек)
+	pulse_enabled = false
+	await swing_set.swing_set(2, BEE_TICKS, BEE_SOUND_MARKS)
+
+	# ⭐ Первый проход: 2 цикла * 2 карточки = 4 карточки пчёлок
 	_next_bee_card_index = 0
 	pulse_enabled = true
 	await swing_set.swing_set(2, BEE_TICKS, BEE_SOUND_MARKS)
 	pulse_enabled = false
+
+	# ⭐ Второй проход: повторяем цикл с пчёлками ещё раз (карточки 1–4)
+	_next_bee_card_index = 0
+	pulse_enabled = true
+	await swing_set.swing_set(2, BEE_TICKS, BEE_SOUND_MARKS)
+	pulse_enabled = false
+
+	# Реплика «Повторяй за мной»
+	await play_ushastik_voice("repeatSwingRu.mp3")
+
+	# ========================================================
+	# ПОВТОР ЦИКЛА С ПЧЁЛКАМИ + ПАЛЕЦ КАЖДУЮ СЕКУНДУ
+	# ========================================================
+	#Здесь сделай простое покачивание качелей 2 цикла как было у ежика но с пчелками 
+	
+# Разблокируем пенёк и запускаем его пульсацию (как у ёжика)
+	if stump_button.has_method("set_locked"):
+		stump_button.set_locked(false)
+	if stump_button.has_method("start_pulse"):
+		stump_button.start_pulse()
+
+	# ⭐ Простое покачивание качелей с пчёлкой 2 цикла (без пульсации карточек)
+	pulse_enabled = false
+	await swing_set.swing_set(2, BEE_TICKS, BEE_SOUND_MARKS)
+
+	# ⭐ Включаем палец на 4 цикла (2 прохода по 2 цикла с пульсацией карточек)
+	_finger_hint_enabled = true
+	_run_bee_finger_sync(4)
+
+	_next_bee_card_index = 0
+	pulse_enabled = true
+	await swing_set.swing_set(2, BEE_TICKS, BEE_SOUND_MARKS)
+	pulse_enabled = false
+
+	_next_bee_card_index = 0
+	pulse_enabled = true
+	await swing_set.swing_set(2, BEE_TICKS, BEE_SOUND_MARKS)
+	pulse_enabled = false
+
+	_finger_hint_enabled = false
+	if finger and finger.has_method("hide_hint"):
+		finger.hide_hint()
 
 
 # ============================================================
@@ -253,62 +341,59 @@ func _on_start_button_pressed() -> void:
 func _on_swing_tick(cycle_idx: int, mark_time: float) -> void:
 	print("➡ _on_swing_tick: cycle_idx=", cycle_idx, " mark=", mark_time, " group=", _active_group)
 
-	var is_sound_tick: bool = false
+	# ⭐ Подсветка сиденья качелей на каждый тик активного персонажа
+	# (независимо от pulse_enabled — визуальный метроном)
 	if _active_group == "bee":
+		if swing_set.has_method("flash_active_character"):
+			swing_set.flash_active_character("bee")
+	elif _active_group == "hedgehog":
+		if swing_set.has_method("flash_active_character"):
+			swing_set.flash_active_character("hedgehog")
+
+	if _active_group == "bee":
+		if not pulse_enabled:
+			return
+
+		var is_sound_tick: bool = false
 		for sm in BEE_SOUND_MARKS:
 			if is_equal_approx(float(sm), mark_time):
 				is_sound_tick = true
 				break
 
-	# --- ПЧЁЛКА ---
-	if _active_group == "bee":
-		# Вспышка сиденья качелей на каждый тик (каждую секунду)
-		if swing_set.has_method("flash_active_character"):
-			swing_set.flash_active_character("bee")
-
-		if not pulse_enabled or not is_sound_tick:
+		if not is_sound_tick or bee_cards.is_empty():
 			return
 
-		if bee_cards.is_empty():
-			return
-
-		# Берём следующую карточку по порядку (1, 2, 3, 4)
-		var card: Control = bee_cards[_next_bee_card_index % bee_cards.size()]
+		var bee_card: Control = bee_cards[_next_bee_card_index % bee_cards.size()]
 		_next_bee_card_index += 1
 
-		print("   пчёлка: карточка #", _next_bee_card_index, " -> ", card.name)
+		print("   пчёлка: карточка #", _next_bee_card_index, " -> ", bee_card.name)
 
-		if card and card.visible:
+		if bee_card and bee_card.visible:
 			play_taka_sound()
-			if card.has_method("animate_bees"):
-				# Две пчелы по очереди за 2 секунды (как в 3 уроке)
-				card.animate_bees(TAKA_DURATION)
+			if bee_card.has_method("animate_bees"):
+				bee_card.animate_bees(TAKA_DURATION)
 			else:
-				pulse_card(card)
-		return
+				pulse_card(bee_card)
 
-	# --- ЁЖИК ---
-	if not pulse_enabled or hedgehog_cards.is_empty():
-		return
+	elif _active_group == "hedgehog":
+		if not pulse_enabled or hedgehog_cards.is_empty():
+			return
 
-	var sub_idx: int = -1
-	for i in range(HEDGEHOG_TICKS.size()):
-		if is_equal_approx(float(HEDGEHOG_TICKS[i]), mark_time):
-			sub_idx = i
-			break
+		var sub_idx: int = -1
+		for i in range(HEDGEHOG_TICKS.size()):
+			if is_equal_approx(float(HEDGEHOG_TICKS[i]), mark_time):
+				sub_idx = i
+				break
 
-	if sub_idx < 0:
-		return
+		if sub_idx < 0:
+			return
 
-	var card_idx: int = (cycle_idx * HEDGEHOG_TICKS.size() + sub_idx) % hedgehog_cards.size()
-	var card: Control = hedgehog_cards[card_idx]
+		var card_idx: int = (cycle_idx * HEDGEHOG_TICKS.size() + sub_idx) % hedgehog_cards.size()
+		var hedge_card: Control = hedgehog_cards[card_idx]
 
-	if card and card.visible:
-		if swing_set.has_method("flash_active_character"):
-			swing_set.flash_active_character("hedgehog")
-
-		play_da_sound()
-		pulse_card(card)
+		if hedge_card and hedge_card.visible:
+			play_da_sound()
+			pulse_card(hedge_card)
 
 
 # ============================================================
@@ -418,23 +503,29 @@ func play_taka_sound() -> void:
 	play_sfx_from(SOUND_DIR_LESSON3, "taka.mp3")
 
 
+# Реплика Ушастика с паузой 1 сек до и 1 сек после
 func play_ushastik_voice(file_name: String) -> void:
 	var path: String = SOUND_DIR_LESSON7 + file_name
 	if not ResourceLoader.exists(path):
 		print("⚠️ Звук не найден: ", path)
 		return
 
+	await pause_between_replica()
 	voice_player.stream = load(path)
 	voice_player.play()
 	await voice_player.finished
+	await pause_between_replica()
 
 
+# Общая реплика из папки lesson1 — тоже с паузой до и после
 func play_ushastik_voice_1(file_name: String) -> void:
 	var path: String = SOUND_DIR_LESSON1 + file_name
 	if not ResourceLoader.exists(path):
 		print("⚠️ Звук не найден: ", path)
 		return
 
+	await pause_between_replica()
 	voice_player.stream = load(path)
 	voice_player.play()
 	await voice_player.finished
+	await pause_between_replica()
