@@ -398,6 +398,8 @@ func _on_task_button_pressed() -> void:
 	print("--- Нажата кнопка Задание (урок 7) ---")
 	start_button.hide()
 	# Здесь будет запуск этапа «Задание»
+	await play_ushastik_voice("clapTaskRu.mp3")
+
 
 
 # ============================================================
