@@ -14,6 +14,7 @@ extends Node2D
 # Сигнал тика: приходит на каждый момент из tick_marks
 # cycle_idx — номер цикла (0..times-1), mark_time — секунда от старта цикла
 signal swing_tick(cycle_idx: int, mark_time: float)
+const TICK_SAFETY_MARGIN := 0.15
 
 @onready var anim: AnimationPlayer = $AnimationPlayer
 @onready var metronome: AudioStreamPlayer = $Metronome
@@ -180,19 +181,19 @@ func _play_metronome_ticks(
 	tick_marks: Array,
 	sound_marks: Array = []
 ) -> void:
-	var elapsed: float = 0.0
+	# Реальное время старта цикла — чтобы задержки таймеров не накапливались
+	var start_time: float = Time.get_ticks_msec() / 1000.0
 
 	for mark in tick_marks:
 		var target_time: float = float(mark)
-		var delay: float = target_time - elapsed
+		var now: float = Time.get_ticks_msec() / 1000.0
+		var delay: float = target_time - (now - start_time)
 
 		if delay > 0.0:
 			await get_tree().create_timer(delay).timeout
 
 		if run_id != _run_id or cycle_id != _cycle_id:
 			return
-
-		elapsed = target_time
 
 		# Метроном играет либо на всех тиках (если sound_marks пуст),
 		# либо только на отметках из sound_marks
