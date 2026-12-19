@@ -41,6 +41,13 @@ const HEDGEHOG_TICKS := [1.0, 3.0]
 const BEE_TICKS := [1.0, 2.0, 3.0, 3.9]
 const BEE_SOUND_MARKS := [1.0, 3.0]
 
+# Комбинации для задания (3 персонажа в последовательности)
+const TASK_COMBOS := [
+	["hedgehog", "bee", "hedgehog"],
+	["hedgehog", "hedgehog", "bee"],
+	["bee", "bee", "hedgehog"],
+]
+
 # ------------------------------------------------------------
 # ССЫЛКИ НА УЗЛЫ СЦЕНЫ
 # ------------------------------------------------------------
@@ -78,6 +85,9 @@ var _sfx_pool: Array[AudioStreamPlayer] = []
 
 # Индекс следующей карточки пчёлки (0..3)
 var _next_bee_card_index: int = 0
+
+# Последняя выбранная комбинация задания (чтобы не повторять подряд)
+var _last_task_combo: Array = []
 
 
 # ============================================================
@@ -217,7 +227,7 @@ func _run_bee_finger_sync(times: int) -> void:
 
 
 # ============================================================
-# ЭТАП 1: СТАРТ И ЗНАКОМСТВО (ЁЖИК)
+# ЭТАП 1: СТАРТ И ЗНАКОМСТВО (ЁЖИК И ПЧЁЛКА)
 # ============================================================
 func _on_start_button_pressed() -> void:
 	print("--- Нажата кнопка Начать (урок 7) ---")
@@ -361,8 +371,8 @@ func _on_start_button_pressed() -> void:
 	_finger_hint_enabled = false
 	if finger and finger.has_method("hide_hint"):
 		finger.hide_hint()
-		
-		# ⭐ Блокируем пенёк и останавливаем его пульсацию перед кнопкой «Задание»
+
+	# ⭐ Блокируем пенёк и останавливаем его пульсацию перед кнопкой «Задание»
 	if stump_button.has_method("set_locked"):
 		stump_button.set_locked(true)
 	if stump_button.has_method("stop_pulse"):
@@ -393,22 +403,102 @@ func _show_task_button() -> void:
 	start_button.show()
 
 
-# Заготовка обработчика для следующего этапа — Задания
+# Обработчик кнопки «Задание»: запуск генерации задания
 func _on_task_button_pressed() -> void:
 	print("--- Нажата кнопка Задание (урок 7) ---")
 	start_button.hide()
 
-	# ⭐ Скрываем героев на карточках, не ломая верстку
+	# ⭐ Скрываем героев на карточках через modulate.a = 0.0 (без сдвига верстки)
 	_hide_card_characters_keep_layout()
 
-	# ⭐ Скрываем героев на качелях, не ломая верстку
-	if swing_set.has_method("hide_characters_keep_layout"):
-		swing_set.hide_characters_keep_layout()
-	else:
-		swing_set.show_none()
+	# ⭐ Скрываем героев на качелях
+	swing_set.show_none()
 
 	await play_ushastik_voice("clapTaskRu.mp3")
 
+	# Выбираем случайную комбинацию из 3 персонажей
+	var combo: Array = _pick_random_task_combo()
+	print("Задание: комбинация = ", combo)
+
+	# Проигрываем блок для каждого персонажа по очереди
+	for group in combo:
+		await _play_task_block(group)
+
+
+# Выбирает случайную комбинацию задания (с защитой от повтора подряд)
+func _pick_random_task_combo() -> Array:
+	var combo: Array = []
+	var guard := 0
+	while guard < 10:
+		combo = TASK_COMBOS[randi() % TASK_COMBOS.size()]
+		if combo != _last_task_combo:
+			break
+		guard += 1
+	_last_task_combo = combo
+	return combo
+
+
+# Проигрывает один блок задания для выбранного персонажа:
+# показ -> простое качание -> пульсация пенька -> палец -> качание с пульсацией
+func _play_task_block(group: String) -> void:
+	_active_group = group
+
+	# Сажаем персонажа на качели и показываем его карточки
+	if group == "hedgehog":
+		await swing_set.show_hedgehog()
+	else:
+		await swing_set.show_bee()
+
+	show_cards_group(group)
+	await get_tree().create_timer(0.3).timeout
+
+	# 1. Простое качание 2 цикла (без пульсации карточек)
+	await _swing_group(group, 2, false)
+
+	# 2. Разблокируем пенёк и запускаем его пульсацию
+	if stump_button.has_method("set_locked"):
+		stump_button.set_locked(false)
+	if stump_button.has_method("start_pulse"):
+		stump_button.start_pulse()
+
+	# 3. Включаем палец-подсказку на 4 цикла
+	_finger_hint_enabled = true
+	if group == "hedgehog":
+		_run_finger_sync(4, HEDGEHOG_TICKS)
+	else:
+		_run_bee_finger_sync(4)
+
+	# 4. Два прохода по 2 цикла с пульсацией карточек + палец
+	if group == "bee":
+		_next_bee_card_index = 0
+	await _swing_group(group, 2, true)
+
+	if group == "bee":
+		_next_bee_card_index = 0
+	await _swing_group(group, 2, true)
+
+	# 5. Прячем палец и блокируем пенёк перед следующим персонажем
+	_finger_hint_enabled = false
+	if finger and finger.has_method("hide_hint"):
+		finger.hide_hint()
+
+	if stump_button.has_method("set_locked"):
+		stump_button.set_locked(true)
+	if stump_button.has_method("stop_pulse"):
+		stump_button.stop_pulse()
+
+	# Небольшая пауза перед следующим блоком
+	await get_tree().create_timer(0.5).timeout
+
+
+# Универсальный запуск качелей для нужного персонажа
+func _swing_group(group: String, cycles: int, pulse: bool) -> void:
+	pulse_enabled = pulse
+	if group == "hedgehog":
+		await swing_set.swing_set(cycles, HEDGEHOG_TICKS)
+	else:
+		await swing_set.swing_set(cycles, BEE_TICKS, BEE_SOUND_MARKS)
+	pulse_enabled = false
 
 
 # ============================================================
@@ -556,9 +646,43 @@ func _reset_card_visual(card: Control) -> void:
 	if card.has_method("reset_visual"):
 		card.reset_visual()
 
+	# ⭐ Возвращаем видимость контейнерам ёжика/пчёлок через modulate.a = 1.0
+	var hedge_inner := card.get_node_or_null("MarginContainer/VBoxContainer") as Control
+	if hedge_inner:
+		hedge_inner.modulate.a = 1.0
+
+	var c1 := card.get_node_or_null("MarginContainer/HBoxContainer/VBoxContainer") as Control
+	if c1:
+		c1.modulate.a = 1.0
+	var c2 := card.get_node_or_null("MarginContainer/HBoxContainer/VBoxContainer2") as Control
+	if c2:
+		c2.modulate.a = 1.0
+
 	card.scale = Vector2.ONE
 	card.modulate = Color.WHITE
 	card.z_index = 0
+
+
+# Скрывает персонажей на карточках через modulate.a = 0.0, не ломая размер карточек
+func _hide_card_characters_keep_layout() -> void:
+	# Ёжики: контент внутри MarginContainer/VBoxContainer
+	for card in hedgehog_cards:
+		if not card:
+			continue
+		var content := card.get_node_or_null("MarginContainer/VBoxContainer") as Control
+		if content:
+			content.modulate.a = 0.0
+
+	# Пчёлки: два VBoxContainer внутри MarginContainer/HBoxContainer
+	for card in bee_cards:
+		if not card:
+			continue
+		var c1 := card.get_node_or_null("MarginContainer/HBoxContainer/VBoxContainer") as Control
+		var c2 := card.get_node_or_null("MarginContainer/HBoxContainer/VBoxContainer2") as Control
+		if c1:
+			c1.modulate.a = 0.0
+		if c2:
+			c2.modulate.a = 0.0
 
 
 # ============================================================
@@ -609,24 +733,3 @@ func play_ushastik_voice_1(file_name: String) -> void:
 	voice_player.play()
 	await voice_player.finished
 	await pause_between_replica()
-	
-# Скрывает персонажей на карточках, но оставляет место в HBox (без сдвига верстки)
-func _hide_card_characters_keep_layout() -> void:
-	# Ёжики: контент внутри MarginContainer/VBoxContainer
-	for card in hedgehog_cards:
-		if not card:
-			continue
-		var content := card.get_node_or_null("MarginContainer/VBoxContainer") as Control
-		if content:
-			content.modulate.a = 0.0
-
-	# Пчёлки: два VBoxContainer внутри MarginContainer/HBoxContainer
-	for card in bee_cards:
-		if not card:
-			continue
-		var c1 := card.get_node_or_null("MarginContainer/HBoxContainer/VBoxContainer") as Control
-		var c2 := card.get_node_or_null("MarginContainer/HBoxContainer/VBoxContainer2") as Control
-		if c1:
-			c1.modulate.a = 0.0
-		if c2:
-			c2.modulate.a = 0.0
