@@ -131,6 +131,8 @@ func trigger_victory() -> void:
 
 	await get_tree().create_timer(1.5).timeout
 	await _play_common_voice("hoorayRu.mp3")
+	await _play_common_voice("freeRu.mp3")
+
 
 	victory_finished.emit()
 

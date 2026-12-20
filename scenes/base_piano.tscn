@@ -1,0 +1,87 @@
+[gd_scene format=3 uid="uid://c7xqmqtkor3w1"]
+
+[ext_resource type="Script" uid="uid://b8tg3ldxxapi4" path="res://scripts/base_piano.gd" id="1_1bri4"]
+[ext_resource type="Texture2D" uid="uid://bj6lv8yrvkkup" path="res://assets/piano/white.png" id="1_vxdml"]
+[ext_resource type="Script" uid="uid://dhkvnsxh20e0i" path="res://scripts/piano_key.gd" id="2_s1p1n"]
+[ext_resource type="AudioStream" uid="uid://bg273k56e6uj" path="res://assets/sounds/lesson4/piano/C.ogg" id="3_kaqfv"]
+[ext_resource type="AudioStream" uid="uid://4n0l6f0j7am5" path="res://assets/sounds/lesson4/piano/D.ogg" id="4_kpibw"]
+[ext_resource type="AudioStream" uid="uid://cy3ll3rr7xmen" path="res://assets/sounds/lesson4/piano/E.ogg" id="5_eb3cy"]
+[ext_resource type="AudioStream" uid="uid://p2ofi51vlow2" path="res://assets/sounds/lesson4/piano/F.ogg" id="6_kmdxn"]
+[ext_resource type="AudioStream" uid="uid://crg4u48v1dwn2" path="res://assets/sounds/lesson4/piano/G.ogg" id="7_r68h2"]
+[ext_resource type="AudioStream" uid="uid://cakdyiljfkyty" path="res://assets/sounds/lesson4/piano/A.ogg" id="8_u2vf4"]
+[ext_resource type="AudioStream" uid="uid://fop2lji8d0pq" path="res://assets/sounds/lesson4/piano/B.ogg" id="9_llf5w"]
+
+[node name="Piano" type="Control" unique_id=1142345788]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -310.0
+offset_bottom = -480.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_1bri4")
+
+[node name="WhiteKeys" type="HBoxContainer" parent="." unique_id=754634074]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+theme_override_constants/separation = 0
+
+[node name="Key_C" type="TextureButton" parent="WhiteKeys" unique_id=848031333]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("3_kaqfv")
+
+[node name="Key_D" type="TextureButton" parent="WhiteKeys" unique_id=1286246269]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("4_kpibw")
+
+[node name="Key_E" type="TextureButton" parent="WhiteKeys" unique_id=492904808]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("5_eb3cy")
+
+[node name="Key_F" type="TextureButton" parent="WhiteKeys" unique_id=19981877]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("6_kmdxn")
+
+[node name="Key_G" type="TextureButton" parent="WhiteKeys" unique_id=138228723]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("7_r68h2")
+
+[node name="Key_A" type="TextureButton" parent="WhiteKeys" unique_id=1183911845]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("8_u2vf4")
+
+[node name="Key_B" type="TextureButton" parent="WhiteKeys" unique_id=1795545809]
+layout_mode = 2
+texture_normal = ExtResource("1_vxdml")
+texture_pressed = ExtResource("1_vxdml")
+stretch_mode = 0
+script = ExtResource("2_s1p1n")
+note_sound = ExtResource("9_llf5w")
+
+[node name="PianoPlayer" type="AudioStreamPlayer" parent="." unique_id=1140522311]

@@ -48,10 +48,11 @@ _data = {
 script = ExtResource("1_em5y1")
 
 [node name="Part_left" type="Sprite2D" parent="." unique_id=876084801]
+position = Vector2(1, -4)
 texture = ExtResource("2_3i5m2")
 
 [node name="Part_right" type="Sprite2D" parent="." unique_id=218346757]
-position = Vector2(544, 0)
+position = Vector2(544, -4)
 texture = ExtResource("2_3i5m2")
 
 [node name="Crossbar" type="Sprite2D" parent="." unique_id=8265737]

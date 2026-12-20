@@ -1,11 +1,13 @@
 extends Control
+
 # ============================================================
 # УРОК 6: «Кто поёт так же?»
 # Персонажи: Ушастик (центр), Лиса (слева), Волк (справа).
 # Механика: Ушастик загадывает ноту. Ребёнок слушает лису и волка,
 # перетаскивает фиолетовую нотку к тому, кто спел так же.
-# Основное задание: 3 раунда с морковками.
+# Основное задание: 3 раунда с морковками (через LessonProgress).
 # Свободный режим: 3 бонусных раунда с новыми случайными парами нот.
+# Реплики Ушастика — с паузами 1 сек до/после (как в 7 уроке).
 # ============================================================
 
 # ------------------------------------------------------------
@@ -21,19 +23,6 @@ extends Control
 # Ушастик — нужен для анимаций jump_ushastic() и play_fail()
 @onready var ushastic: Node2D = $MarginContainer/VBoxContainer/PersonsContainer/UshasticContainer/Ushastic
 
-# Морковки (прогресс выполнения 3 раундов)
-@onready var body_one: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot1/body
-@onready var tail_one: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot1/tail
-@onready var body_two: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot2/body
-@onready var tail_two: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot2/tail
-@onready var body_three: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot3/body
-@onready var tail_three: TextureRect = $MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot3/tail
-
-# Эффекты и звуки победы/интерфейса
-@onready var confetti_particles = $ConfettiParticles
-@onready var sfx_player = $SfxPlayer
-@onready var victory_player = $Victory
-
 # ------------------------------------------------------------
 # КОНСТАНТЫ
 # ------------------------------------------------------------
@@ -48,17 +37,11 @@ const NOTE_NAMES := ["C", "D", "E", "F", "G", "A", "B"]
 const MIN_STEP := 2
 const MAX_STEP := 6
 
-# Количество раундов основного задания = количество морковок
-const MAX_CARROWS: int = 3
-
 # Количество раундов в свободном режиме
 const MAX_FREE_ROUNDS: int = 3
 
-# Цвета пустых и заполненных морковок
-const BODY_EMPTY_COLOR = Color(1.0, 0.6, 0.0, 0.3)
-const TAIL_EMPTY_COLOR = Color(0.2, 0.8, 0.2, 0.3)
-const BODY_FILLED_COLOR = Color(1.0, 0.6, 0.0, 1.0)
-const TAIL_FILLED_COLOR = Color(0.2, 0.8, 0.2, 1.0)
+# Пауза до и после реплики Ушастика (сек)
+const REPLICA_PAUSE := 1.0
 
 # ------------------------------------------------------------
 # ПЕРЕМЕННЫЕ ЛОГИКИ
@@ -83,11 +66,13 @@ var note_original_parent: Node
 var note_original_position: Vector2
 
 # Состояние раундов
-var carrots_collected: int = 0
 var free_rounds_played: int = 0 # Сколько раундов свободного режима уже запущено
 var is_task_active: bool = false
 var is_free_mode: bool = false
 var is_busy: bool = false       # Блокирует ввод во время анимаций и диалогов
+
+# Компонент прогресса урока (морковки, победа, конфетти)
+var progress: LessonProgress
 
 
 # ============================================================
@@ -95,6 +80,11 @@ var is_busy: bool = false       # Блокирует ввод во время а
 # ============================================================
 func _ready() -> void:
 	print("--- Урок 6 загружен ---")
+
+	# Создаём общий компонент прогресса и подключаем к сцене урока
+	progress = LessonProgress.new()
+	add_child(progress)
+	progress.setup(self)
 
 	# Создаём отдельный аудиоплеер для нот
 	note_player = AudioStreamPlayer.new()
@@ -125,17 +115,6 @@ func _ready() -> void:
 	set_character_active(fox_button, false)
 	set_character_active(wolf_button, false)
 	set_character_active(repeat_button, false)
-
-	# Делаем морковки пустыми (полупрозрачными)
-	body_one.modulate = BODY_EMPTY_COLOR
-	tail_one.modulate = TAIL_EMPTY_COLOR
-	body_two.modulate = BODY_EMPTY_COLOR
-	tail_two.modulate = TAIL_EMPTY_COLOR
-	body_three.modulate = BODY_EMPTY_COLOR
-	tail_three.modulate = TAIL_EMPTY_COLOR
-
-	# Конфетти выключено до победы
-	confetti_particles.emitting = false
 
 	# Один раз выбираем случайную пару нот: волк ниже, лиса выше.
 	pick_random_contrasting_notes()
@@ -242,11 +221,9 @@ func _on_start_button_pressed() -> void:
 
 	# 1. Приветствие Ушастика
 	await play_voice("greetingRu.mp3")
-	await pause_between_replica()
 
 	# 2. Знакомство с лисой
 	await play_voice("foxRu.mp3")
-	await pause_between_replica()
 	set_character_active(fox_button, true)
 
 	await fox_button.pressed
@@ -255,7 +232,6 @@ func _on_start_button_pressed() -> void:
 
 	# 3. Знакомство с волком
 	await play_voice("wolfRu.mp3")
-	await pause_between_replica()
 	set_character_active(wolf_button, true)
 
 	await wolf_button.pressed
@@ -287,12 +263,10 @@ func _on_task_button_pressed() -> void:
 
 	is_task_active = true
 	is_free_mode = false
-	carrots_collected = 0
 	previous_target_character = ""
 
 	# Ушастик объясняет задание
 	await play_voice("taskRu.mp3")
-	await pause_between_replica()
 
 	# Запускаем первый раунд
 	await _start_quiz_round()
@@ -327,7 +301,7 @@ func _start_quiz_round() -> void:
 	can_drag_note = true
 	is_busy = false
 
-	print("Раунд ", carrots_collected + 1, ". Загадана нота: ", target_character)
+	print("Раунд ", progress.carrots_collected + 1, ". Загадана нота: ", target_character)
 
 
 # ============================================================
@@ -390,7 +364,8 @@ func _finish_free_mode() -> void:
 	# Финальная радость Ушастика и голос
 	if ushastic.has_method("jump_ushastic"):
 		ushastic.jump_ushastic()
-#Пока оставляем эту реплику, потом поменяем
+
+	# Пока оставляем эту реплику, потом поменяем
 	await play_voice_1("hoorayRu.mp3")
 
 	is_busy = false
@@ -515,12 +490,8 @@ func give_note_to_character(chosen_character: String, target_button: Button) -> 
 func _handle_correct_answer(chosen_character: String) -> void:
 	print("Верно! Нотка отдана: ", chosen_character)
 
-	# Ушастик радуется и прыгает
-	if ushastic.has_method("jump_ushastic"):
-		ushastic.jump_ushastic()
-
-	# Голосовое подтверждение
-	await play_voice_1("successRu.mp3")
+	# Ушастик прыгает, successRu.mp3, закрашивается морковка
+	await progress.on_correct_answer()
 
 	# В свободном режиме: без морковок, но строго 3 раунда
 	if is_free_mode:
@@ -531,11 +502,10 @@ func _handle_correct_answer(chosen_character: String) -> void:
 			await _finish_free_mode()
 		return
 
-	# Основное задание: закрашиваем морковку
-	color_next_carrot()
+	# Основное задание: проверяем, все ли морковки собраны
 	await get_tree().create_timer(1.0).timeout
 
-	if carrots_collected >= MAX_CARROWS:
+	if progress.is_all_carrots_collected():
 		trigger_victory()
 	else:
 		await get_tree().create_timer(1.0).timeout
@@ -545,13 +515,9 @@ func _handle_correct_answer(chosen_character: String) -> void:
 func _handle_wrong_answer(chosen_character: String) -> void:
 	print("Неверно! Ребёнок выбрал: ", chosen_character)
 
-	# Ушастик грустит
-	if ushastic.has_method("play_fail"):
-		ushastic.play_fail()
-
-	# Голосовая подсказка, что не угадали
-	await play_voice_1("failRu.mp3")
-	await get_tree().create_timer(1.0).timeout
+	# Ушастик грустит, failRu.mp3
+	await progress.on_wrong_answer()
+	await pause_between_replica()
 
 	# Возвращаем нотку Ушастику и повторяем ту же загадку
 	return_note_to_original()
@@ -616,37 +582,10 @@ func show_characters_smoothly() -> void:
 
 
 # ============================================================
-# МОРКОВКИ (ПРОГРЕСС) И ПОБЕДА
+# ПОБЕДА И СВОБОДНЫЙ РЕЖИМ
 # ============================================================
-func color_next_carrot() -> void:
-	if carrots_collected == 0:
-		body_one.modulate = BODY_FILLED_COLOR
-		tail_one.modulate = TAIL_FILLED_COLOR
-		animate_carrot_pop(body_one.get_parent())
-	elif carrots_collected == 1:
-		body_two.modulate = BODY_FILLED_COLOR
-		tail_two.modulate = TAIL_FILLED_COLOR
-		animate_carrot_pop(body_two.get_parent())
-	elif carrots_collected == 2:
-		body_three.modulate = BODY_FILLED_COLOR
-		tail_three.modulate = TAIL_FILLED_COLOR
-		animate_carrot_pop(body_three.get_parent())
-
-	carrots_collected += 1
-	print("Закрашено морковок: ", carrots_collected)
-
-
-# Анимация «поп» для морковки
-func animate_carrot_pop(carrot_node: Control) -> void:
-	sfx_player.play()
-	carrot_node.pivot_offset = carrot_node.size / 2
-	var tween = create_tween()
-	tween.tween_property(carrot_node, "scale", Vector2(1.2, 1.2), 0.15).set_trans(Tween.TRANS_SINE)
-	tween.tween_property(carrot_node, "scale", Vector2(1.0, 1.0), 0.25)\
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-# Праздник в конце основного задания: конфетти, музыка победы, голос, свободный режим
+# Праздник в конце основного задания: прогресс сам включает
+# конфетти, Victory, hoorayRu.mp3 и freeRu.mp3.
 func trigger_victory() -> void:
 	print("ОСНОВНОЕ ЗАДАНИЕ ПРОЙДЕНО! Праздник начался!")
 
@@ -660,33 +599,22 @@ func trigger_victory() -> void:
 	set_character_active(wolf_button, false)
 	set_character_active(repeat_button, false)
 
-	# Включаем конфетти
-	confetti_particles.emitting = true
-
-	if ushastic.has_method("jump_ushastic"):
-		ushastic.jump_ushastic()
-
-	# Звучит победная мелодия, затем голос
-	victory_player.play()
-	await victory_player.finished
-	await get_tree().create_timer(1.5).timeout
-	await play_voice_1("hoorayRu.mp3")
+	# Запускаем общий праздник
+	await progress.trigger_victory()
 
 	# Переход в свободный режим (3 раунда)
 	await free_mode()
 
 
-# Свободная игра после победы: 3 раунда с новыми парами нот
+# Свободная игра после победы: 3 раунда с новыми парами нот.
+# freeRu.mp3 уже проигран внутри progress.trigger_victory().
 func free_mode() -> void:
 	print("Свободный режим! Играем в своё удовольствие (", MAX_FREE_ROUNDS, " раунда).")
 
 	is_free_mode = true
 	is_task_active = true
-	carrots_collected = MAX_CARROWS # Чтобы точно не сработала победа повторно
-	free_rounds_played = 0          # Сброс счётчика свободных раундов
-	confetti_particles.emitting = false
+	free_rounds_played = 0
 
-	await play_voice_1("freeRu.mp3")
 	await get_tree().create_timer(0.5).timeout
 
 	# Запускаем первый свободный раунд
@@ -697,26 +625,32 @@ func free_mode() -> void:
 # ЗВУКОВЫЕ ФУНКЦИИ
 # ============================================================
 func pause_between_replica() -> void:
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(REPLICA_PAUSE).timeout
 
 
-# Голосовые реплики урока 6 (папка lesson6)
+# Голосовые реплики урока 6 (папка lesson6) с паузами 1 сек до/после
 func play_voice(file_name: String) -> void:
-	var path = "res://assets/sounds/lesson6/" + file_name
-	if ResourceLoader.exists(path):
-		voice_player.stream = load(path)
-		voice_player.play()
-		await voice_player.finished
-	else:
+	var path := "res://assets/sounds/lesson6/" + file_name
+	if not ResourceLoader.exists(path):
 		print("⚠️ ВНИМАНИЕ: Звук не найден: ", path)
+		return
+
+	await pause_between_replica()
+	voice_player.stream = load(path)
+	voice_player.play()
+	await voice_player.finished
+	await pause_between_replica()
 
 
-# Общие реплики успеха/провала/победы (папка lesson1)
+# Общие реплики из папки lesson1 (успех/провал/победа) — тоже с паузами
 func play_voice_1(file_name: String) -> void:
-	var path = "res://assets/sounds/lesson1/" + file_name
-	if ResourceLoader.exists(path):
-		voice_player.stream = load(path)
-		voice_player.play()
-		await voice_player.finished
-	else:
+	var path := "res://assets/sounds/lesson1/" + file_name
+	if not ResourceLoader.exists(path):
 		print("⚠️ ВНИМАНИЕ: Звук не найден: ", path)
+		return
+
+	await pause_between_replica()
+	voice_player.stream = load(path)
+	voice_player.play()
+	await voice_player.finished
+	await pause_between_replica()

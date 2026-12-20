@@ -1,36 +1,47 @@
 extends Control
 
 # ============================================================
-# УРОК 5: ритм по пеньку
-# Ёжик = 1 удар раз в 2 секунды
-# Пчёлка = 2 удара за 2 секунды (1 удар в секунду)
+# УРОК 5: Ритм по пеньку (Ёжик и Пчёлка)
+# ------------------------------------------------------------
+# Механика:
+# - Ёжик = 1 удар раз в 2 секунды (интервал 2.0 сек).
+# - Пчёлка = 2 удара с интервалом 1 секунда (занимает 2 сек).
+# - Ребёнок слушает последовательность карточек и стучит ритм по пеньку.
+# - Верный ритм даёт морковку (через LessonProgress), 3 морковки = победа.
+# - В конце — свободный режим (раунды из 3 и 4 карточек без морковок).
+# - Реплики Ушастика звучат с паузой 1 сек до и после (как в уроке 7).
 # ============================================================
 
 # ------------------------------------------------------------
 # КОНСТАНТЫ И НАСТРОЙКИ
 # ------------------------------------------------------------
+# Сцены карточек, которые динамически создаются в HBox по последовательности
 const HEDGEHOG_SCENE = preload("res://scenes/hedgehogCard.tscn")
 const BEE_SCENE = preload("res://scenes/bee_card.tscn")
 
-const BODY_EMPTY_COLOR = Color(1.0, 0.6, 0.0, 0.3)
-const TAIL_EMPTY_COLOR = Color(0.2, 0.8, 0.2, 0.3)
-const BODY_FILLED_COLOR = Color(1.0, 0.6, 0.0, 1.0)
-const TAIL_FILLED_COLOR = Color(0.2, 0.8, 0.2, 1.0)
-
-# Тайминги ритма
+# Тайминги ритма:
+# HEDGEHOG_INTERVAL — длительность «ячейки» одного ёжика (2 сек)
+# BEE_INTERVAL — интервал между двумя ударами одной пчёлки (1 сек)
+# TAP_TOLERANCE — допустимая погрешность по времени для тапа ребёнка (сек)
 const HEDGEHOG_INTERVAL := 2.0
 const BEE_INTERVAL := 1.0
 const TAP_TOLERANCE := 0.5
 
-# Тайминги сбора тапов
+# Тайминги сбора тапов:
+# TAP_TIMEOUT — сколько ждать первого тапа, прежде чем показать подсказку пальцем
+# SILENCE_AFTER_ENOUGH — пауза тишины, после которой ввод считается завершённым (тапов достаточно)
+# SILENCE_AFTER_PARTIAL — пауза тишины, если тапов меньше нужного (даём шанс достучать)
+# DELAY_BETWEEN_CARDS — пауза между озвучкой карточек животных
 const TAP_TIMEOUT := 5.0
 const SILENCE_AFTER_ENOUGH := 0.7
 const SILENCE_AFTER_PARTIAL := 3.5
 const DELAY_BETWEEN_CARDS := 0.5
-const MAX_CARROWS := 3
+
+# Пауза до и после каждой реплики Ушастика (сек)
+const REPLICA_PAUSE := 1.0
 
 # ------------------------------------------------------------
-# ССЫЛКИ НА УЗЛЫ
+# ССЫЛКИ НА УЗЛЫ СЦЕНЫ
 # ------------------------------------------------------------
 @onready var cards_container_v_box: VBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox
 @onready var start_buttom: Button = $MarginContainer/CustomButtom
@@ -43,52 +54,55 @@ const MAX_CARROWS := 3
 @onready var finger: Control = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/StumpButton/Finger
 @onready var spacer: Control = $MarginContainer/VBoxContainer/PersonsContainer/Spacer
 @onready var repeat_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/RepeatButton
-@onready var confetti_particles = $ConfettiParticles
-@onready var victory_player = $Victory
 
+# Второй Ушастик (если используется для прыжков) — может отсутствовать в сцене
 @onready var jumping_ushastic: Node2D = get_node_or_null("MarginContainer/VBoxContainer/PersonsContainer/JumpingUshastic")
-
-@onready var carrots: Array[Node] = [
-	$MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot1,
-	$MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot2,
-	$MarginContainer/VBoxContainer/PanelContainer/CarrotContainer/HBoxContainer/Carrot3
-]
 
 # ------------------------------------------------------------
 # ПЕРЕМЕННЫЕ СОСТОЯНИЯ
 # ------------------------------------------------------------
-var carrots_collected: int = 0
+# Исходный звук SFX (например, bump.mp3), чтобы восстанавливать его после смены
 var _default_sfx_stream: AudioStream
 
-var _collecting_taps: bool = false
-var _collected_taps: Array[float] = []
-var _repeat_requested: bool = false
+# Флаги и буфер для сбора тапов по пеньку
+var _collecting_taps: bool = false          # сейчас идёт сбор тапов
+var _collected_taps: Array[float] = []      # временные метки тапов (сек от старта сбора)
+var _repeat_requested: bool = false         # нажата кнопка «Повтор» во время сбора
+
+# Компонент прогресса урока (морковки, победа, конфетти)
+var progress: LessonProgress
 
 
 # ============================================================
 # ИНИЦИАЛИЗАЦИЯ
 # ============================================================
 func _ready() -> void:
+	# Создаём общий компонент прогресса и подключаем его к сцене урока
+	progress = LessonProgress.new()
+	add_child(progress)
+	progress.setup(self)
+
+	# Прячем всё лишнее до старта
 	cards_container_v_box.hide()
 	stump_button.hide()
 	spacer.hide()
 	spacer.custom_minimum_size.x = 200
 
+	# Очищаем контейнер от старых динамических карточек
 	for card in cards_container_h_box.get_children():
 		card.queue_free()
 
-	for carrot in carrots:
-		carrot.get_node("body").modulate = BODY_EMPTY_COLOR
-		carrot.get_node("tail").modulate = TAIL_EMPTY_COLOR
-
-	confetti_particles.emitting = false
+	# Прячем второго Ушастика, если узел присутствует
 	if jumping_ushastic:
 		jumping_ushastic.hide()
 
+	# Запоминаем исходный звук SFX
 	_default_sfx_stream = sfx_player.stream
 
+	# Кнопка «Начать» срабатывает один раз
 	start_buttom.pressed.connect(_on_start_button_pressed, CONNECT_ONE_SHOT)
 
+	# Кнопка «Повтор» просто выставляет флаг; обработка идёт в цикле сбора тапов
 	repeat_button.pressed.connect(func(): _repeat_requested = true)
 	_set_repeat_enabled(false)
 
@@ -99,16 +113,16 @@ func _ready() -> void:
 func _on_start_button_pressed() -> void:
 	start_buttom.hide()
 
-	# 1. Приветствие
-	await play_voice("lesson5", "greetingRu.mp3")
-	await pause_between_replica()
+	# 1. Приветствие Ушастика (с паузами 1 сек до/после внутри play_ushastik_voice)
+	await play_ushastik_voice("lesson5", "greetingRu.mp3")
 
-	# 2. Уменьшение Ушастика
+	# 2. Уменьшение Ушастика, чтобы освободить место под карточки и пенёк
 	var tween = create_tween()
 	tween.tween_property(ushastic, "scale", Vector2(0.7, 0.7), 0.5)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await tween.finished
 
+	# 3. Показываем пенёк, контейнер карточек и спейсер; блокируем пенёк
 	spacer.show()
 	cards_container_v_box.show()
 	cards_container_h_box.modulate.a = 0.0
@@ -116,17 +130,19 @@ func _on_start_button_pressed() -> void:
 	stump_button.set_locked(true)
 	await pause_between_replica()
 
-	# 3. Знакомство: Ёжик (1 удар раз в 2 секунды)
-	await play_voice("lesson5", "watchStumpRu.mp3")
-	await pause_between_replica()
-	await play_voice("lesson5", "oneKnockRu.mp3")
+	# 4. Знакомство: Ёжик (1 удар раз в 2 секунды)
+	await play_ushastik_voice("lesson5", "watchStumpRu.mp3")
+	await play_ushastik_voice("lesson5", "oneKnockRu.mp3")
 
+	# Палец показывает медленный удар ёжика
 	finger.show_single_knock()
 	await finger.finger_tween.finished
 	await get_tree().create_timer(0.5).timeout
 
+	# Ребёнок должен сам повторить ритм ёжика (1 удар)
 	await _wait_for_intro_taps(["hedgehog"])
 
+	# Показываем карточку ёжика и звук da
 	_play_sound("res://assets/sounds/lesson3/da.mp3")
 	cards_container_h_box.modulate.a = 1.0
 	show_cards(["hedgehog"])
@@ -134,9 +150,10 @@ func _on_start_button_pressed() -> void:
 	await get_tree().create_timer(1.5).timeout
 	cards_container_h_box.modulate.a = 0.0
 
-	# 4. Знакомство: Пчёлка (2 удара, 1 удар в секунду)
-	await play_voice("lesson5", "twoKnockRu.mp3")
+	# 5. Знакомство: Пчёлка (2 удара, 1 удар в секунду)
+	await play_ushastik_voice("lesson5", "twoKnockRu.mp3")
 
+	# Палец показывает 2 быстрых удара
 	if finger.has_method("show_bee_knock"):
 		finger.show_bee_knock()
 	else:
@@ -145,8 +162,10 @@ func _on_start_button_pressed() -> void:
 	await finger.finger_tween.finished
 	await get_tree().create_timer(0.5).timeout
 
+	# Ребёнок повторяет ритм пчёлки (2 удара)
 	await _wait_for_intro_taps(["bee"])
 
+	# Показываем карточку пчёлки и звук taka
 	_play_sound("res://assets/sounds/lesson3/taka.mp3")
 	cards_container_h_box.modulate.a = 1.0
 	show_cards(["bee"])
@@ -155,9 +174,10 @@ func _on_start_button_pressed() -> void:
 	cards_container_h_box.modulate.a = 0.0
 	await pause_between_replica()
 
+	# Останавливаем все звуки перед заданием
 	_stop_all_audio()
 
-	# 5. Кнопка "Задание"
+	# 6. Кнопка «Задание»
 	start_buttom.text = "Задание"
 	start_buttom.show()
 	await start_buttom.pressed
@@ -166,17 +186,14 @@ func _on_start_button_pressed() -> void:
 	_stop_all_audio()
 	await get_tree().create_timer(0.3).timeout
 
-	# 6. Викторина
-	await play_voice("lesson5", "taskRu.mp3")
-	await pause_between_replica()
-	await play_voice("lesson5", "2cardRu.mp3")
-	await pause_between_replica()
+	# 7. Викторина: 3 раунда по 2 карточки (все комбинации перемешаны)
+	await play_ushastik_voice("lesson5", "taskRu.mp3")
+	await play_ushastik_voice("lesson5", "2cardRu.mp3")
 
-	carrots_collected = 0
 	var combo_pool: Array = _generate_all_combinations(2)
 	combo_pool.shuffle()
 
-	for i in range(MAX_CARROWS):
+	for i in range(LessonProgress.MAX_CARROWS):
 		await _execute_round(combo_pool[i], false)
 
 	await trigger_victory()
@@ -186,6 +203,7 @@ func _on_start_button_pressed() -> void:
 # СВОБОДНЫЙ РЕЖИМ
 # ============================================================
 func _run_free_mode() -> void:
+	# 2 раунда по 3 карточки + 4 раунда по 4 карточки
 	const ROUNDS_3 = 2
 	const ROUNDS_4 = 4
 	var last_combo: Array = []
@@ -195,6 +213,7 @@ func _run_free_mode() -> void:
 		var chosen_combo: Array = _generate_random_combo(combo_size)
 		var guard: int = 0
 
+		# Защита от повтора предыдущей комбинации подряд
 		while chosen_combo == last_combo and guard < 10:
 			chosen_combo = _generate_random_combo(combo_size)
 			guard += 1
@@ -206,14 +225,18 @@ func _run_free_mode() -> void:
 # ============================================================
 # УНИВЕРСАЛЬНЫЙ РАУНД
 # ============================================================
+# combo — последовательность карточек ["hedgehog", "bee", ...]
+# is_free_mode — true, если раунд в свободном режиме (морковки не меняются)
 func _execute_round(combo: Array, is_free_mode: bool) -> void:
 	cards_container_h_box.modulate.a = 1.0
 	show_cards(combo)
 	_set_repeat_enabled(true)
 
+	# Озвучка карточек животных (без пауз, как SFX)
 	await _play_card_sequence_voice(combo)
 	await get_tree().create_timer(1.5).timeout
 
+	# Цикл попыток, пока ребёнок не простучит ритм верно
 	while true:
 		stump_button.set_locked(false)
 		stump_button.start_pulse()
@@ -226,22 +249,26 @@ func _execute_round(combo: Array, is_free_mode: bool) -> void:
 		if correct:
 			break
 
-		await play_voice("lesson1", "failRu.mp3")
-		await get_tree().create_timer(0.5).timeout
+		# Неверно: failRu.mp3 + грусть Ушастика
+		await progress.on_wrong_answer()
+		await pause_between_replica()
+
+		# Показываем пальцем правильный ритм
 		await _show_finger_hint(combo)
 
 	_set_repeat_enabled(false)
-	await play_voice("lesson1", "successRu.mp3")
 
-	if ushastic.has_method("jump_ushastic"):
-		ushastic.jump_ushastic()
+	# Верно: successRu.mp3 + прыжок Ушастика.
+	# Внутри progress.on_correct_answer() вызывается color_next_carrot().
+	# В свободном режиме все 3 морковки уже закрашены, поэтому
+	# color_next_carrot() ничего не изменит.
+	await progress.on_correct_answer()
 
 	if is_free_mode:
 		await get_tree().create_timer(0.5).timeout
 		cards_container_h_box.modulate.a = 0.0
 		await get_tree().create_timer(0.6).timeout
 	else:
-		color_next_carrot()
 		await get_tree().create_timer(1.0).timeout
 		cards_container_h_box.modulate.a = 0.0
 		await get_tree().create_timer(0.3).timeout
@@ -250,6 +277,7 @@ func _execute_round(combo: Array, is_free_mode: bool) -> void:
 # ============================================================
 # ВВОД И ПРОВЕРКА ТАПОВ
 # ============================================================
+# Ожидание правильного ввода в интро (с подсказками пальца при ошибке)
 func _wait_for_intro_taps(combo: Array) -> void:
 	stump_button.start_pulse()
 	stump_button.set_locked(false)
@@ -267,6 +295,8 @@ func _wait_for_intro_taps(combo: Array) -> void:
 		stump_button.start_pulse()
 
 
+# Сбор тапов и проверка ритма.
+# Возвращает true, если ребёнок простучал ритм в пределах допуска.
 func _wait_for_card_sequence(sequence: Array) -> bool:
 	finger.hide_hint()
 
@@ -275,6 +305,7 @@ func _wait_for_card_sequence(sequence: Array) -> bool:
 	var done: bool = false
 
 	while not done:
+		# Начинаем новый сбор тапов
 		_collected_taps.clear()
 		_collecting_taps = true
 
@@ -289,17 +320,20 @@ func _wait_for_card_sequence(sequence: Array) -> bool:
 		var need_hint: bool = false
 		var repeat_hint: bool = false
 
+		# Внутренний цикл опроса тапов (каждые 0.1 сек)
 		while true:
 			await get_tree().create_timer(0.1).timeout
 
 			var now: float = Time.get_ticks_msec() / 1000.0
 			var tap_count: int = _collected_taps.size()
 
+			# Прерывание по кнопке «Повтор»
 			if _repeat_requested:
 				_repeat_requested = false
 				repeat_hint = true
 				break
 
+			# Новый тап — обновляем таймер тишины
 			if tap_count != last_count:
 				last_count = tap_count
 				last_tap_time = now
@@ -307,15 +341,20 @@ func _wait_for_card_sequence(sequence: Array) -> bool:
 
 			var silent_for: float = now - last_tap_time
 
+			# Прошло TAP_TIMEOUT без единого тапа — показать подсказку
 			if not first_tap_seen and (now - collection_start) >= TAP_TIMEOUT:
 				need_hint = true
 				break
 
+			# Набрали достаточно тапов и помолчали — завершаем сбор
 			if tap_count >= expected_count and silent_for >= SILENCE_AFTER_ENOUGH:
 				break
+
+			# Тапов мало, но долгая тишина — завершаем с ошибкой
 			elif tap_count > 0 and tap_count < expected_count and silent_for >= SILENCE_AFTER_PARTIAL:
 				break
 
+			# Защита от зависания
 			if now - collection_start > 30.0:
 				break
 
@@ -323,17 +362,21 @@ func _wait_for_card_sequence(sequence: Array) -> bool:
 		_collecting_taps = false
 
 		if repeat_hint:
+			# Переигрываем озвучку животных и начинаем сбор заново
 			await _play_card_sequence_voice(sequence)
 			await get_tree().create_timer(0.5).timeout
 		elif need_hint:
+			# Показываем пальцем ритм и начинаем сбор заново
 			await _show_finger_hint(sequence)
 		else:
+			# Проверяем паттерн и выходим из внешнего цикла
 			result = _check_tap_pattern(sequence, _collected_taps)
 			done = true
 
 	return result
 
 
+# Проверка ритмического паттерна: количество тапов и интервалы между ними
 func _check_tap_pattern(sequence: Array, taps: Array) -> bool:
 	var expected_count: int = _get_expected_taps(sequence)
 
@@ -357,6 +400,9 @@ func _check_tap_pattern(sequence: Array, taps: Array) -> bool:
 	return true
 
 
+# Строит ожидаемые временные интервалы между ударами:
+# ёжик — 1 удар в начале 2-секундной ячейки,
+# пчёлка — 2 удара (в начале и через BEE_INTERVAL), ячейка всё равно 2 сек.
 func _build_expected_intervals(sequence: Array) -> Array:
 	var taps_timeline: Array = []
 	var card_start: float = 0.0
@@ -380,6 +426,7 @@ func _build_expected_intervals(sequence: Array) -> Array:
 # ============================================================
 # ВИЗУАЛЬНЫЕ И ЗВУКОВЫЕ ПОМОЩНИКИ
 # ============================================================
+# Коллектор тапов: записывает время каждого нажатия по пеньку
 func _on_tap_collector() -> void:
 	if not _collecting_taps:
 		return
@@ -387,6 +434,7 @@ func _on_tap_collector() -> void:
 	_collected_taps.append(Time.get_ticks_msec() / 1000.0)
 
 
+# Показ пальцем правильного ритма по очереди для каждой карточки
 func _show_finger_hint(sequence: Array) -> void:
 	for expected in sequence:
 		if expected == "hedgehog":
@@ -403,6 +451,7 @@ func _show_finger_hint(sequence: Array) -> void:
 	await get_tree().create_timer(0.3).timeout
 
 
+# Озвучка карточек животных (hedgehogRu.mp3 / beeRu.mp3) без пауз
 func _play_card_sequence_voice(sequence: Array) -> void:
 	for i in range(sequence.size()):
 		if i > 0:
@@ -412,6 +461,7 @@ func _play_card_sequence_voice(sequence: Array) -> void:
 		await play_voice("lesson5", file)
 
 
+# Обычный звук из папки (без пауз) — для звуков животных
 func play_voice(folder: String, file_name: String) -> void:
 	var path: String = "res://assets/sounds/%s/%s" % [folder, file_name]
 
@@ -423,6 +473,21 @@ func play_voice(folder: String, file_name: String) -> void:
 		print("⚠️ Звук не найден: ", path)
 
 
+# Реплика Ушастика из папки с паузами 1 сек до и после
+func play_ushastik_voice(folder: String, file_name: String) -> void:
+	var path: String = "res://assets/sounds/%s/%s" % [folder, file_name]
+	if not ResourceLoader.exists(path):
+		print("⚠️ Звук не найден: ", path)
+		return
+
+	await pause_between_replica()
+	voice_player.stream = load(path)
+	voice_player.play()
+	await voice_player.finished
+	await pause_between_replica()
+
+
+# Короткий SFX (da / taka / knock)
 func _play_sound(path: String) -> void:
 	if ResourceLoader.exists(path):
 		sfx_player.stream = load(path)
@@ -431,6 +496,7 @@ func _play_sound(path: String) -> void:
 		print("⚠️ Звук не найден: ", path)
 
 
+# Принудительная остановка звуков и возврат «родного» SFX
 func _stop_all_audio() -> void:
 	sfx_player.stop()
 	voice_player.stop()
@@ -440,6 +506,7 @@ func _stop_all_audio() -> void:
 # ============================================================
 # UI И АНИМАЦИИ
 # ============================================================
+# Блокировка/разблокировка кнопки «Повтор»
 func _set_repeat_enabled(enabled: bool) -> void:
 	repeat_button.disabled = not enabled
 	repeat_button.modulate = Color(1, 1, 1, 1) if enabled else Color(0.5, 0.5, 0.5, 1.0)
@@ -448,6 +515,7 @@ func _set_repeat_enabled(enabled: bool) -> void:
 		_repeat_requested = false
 
 
+# Динамическое создание карточек по последовательности
 func show_cards(sequence: Array) -> void:
 	for card in cards_container_h_box.get_children():
 		card.queue_free()
@@ -458,57 +526,28 @@ func show_cards(sequence: Array) -> void:
 			cards_container_h_box.add_child(new_card)
 
 
-func color_next_carrot() -> void:
-	if carrots_collected >= carrots.size():
-		return
-
-	var carrot = carrots[carrots_collected]
-	carrot.get_node("body").modulate = BODY_FILLED_COLOR
-	carrot.get_node("tail").modulate = TAIL_FILLED_COLOR
-	animate_carrot_pop(carrot)
-	carrots_collected += 1
-
-
-func animate_carrot_pop(carrot_node: Control) -> void:
-	sfx_player.stream = _default_sfx_stream
-	sfx_player.play()
-
-	carrot_node.pivot_offset = carrot_node.size / 2
-	var tween = create_tween()
-	tween.tween_property(carrot_node, "scale", Vector2(1.2, 1.2), 0.15)\
-		.set_trans(Tween.TRANS_SINE)
-	tween.tween_property(carrot_node, "scale", Vector2(1.0, 1.0), 0.25)\
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
+# Победа: прогресс сам включает конфетти, Victory, hoorayRu и freeRu
 func trigger_victory() -> void:
+	print("УРОК ПРОЙДЕН! Праздник начался!")
+
 	_set_repeat_enabled(false)
 	stump_button.set_locked(true)
-	confetti_particles.emitting = true
 
-	if ushastic.has_method("jump_ushastic"):
-		ushastic.jump_ushastic()
-
-	victory_player.play()
-	await victory_player.finished
-	await get_tree().create_timer(1.5).timeout
-
-	await play_voice("lesson1", "hoorayRu.mp3")
-	await get_tree().create_timer(1.5).timeout
-	await play_voice("lesson1", "freeRu.mp3")
+	await progress.trigger_victory()
 	await pause_between_replica()
 
-	await _run_free_mode()
 	stump_button.set_locked(false)
+	await _run_free_mode()
 
 
 # ============================================================
 # ГЕНЕРАТОРЫ И УТИЛИТЫ
 # ============================================================
 func pause_between_replica() -> void:
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(REPLICA_PAUSE).timeout
 
 
+# Сколько всего ударов нужно для последовательности карточек
 func _get_expected_taps(sequence: Array) -> int:
 	var count: int = 0
 	for card in sequence:
@@ -516,6 +555,7 @@ func _get_expected_taps(sequence: Array) -> int:
 	return count
 
 
+# Генерирует все возможные комбинации из n карточек (2^n вариантов)
 func _generate_all_combinations(n: int) -> Array[Array]:
 	var result: Array[Array] = []
 
@@ -528,6 +568,9 @@ func _generate_all_combinations(n: int) -> Array[Array]:
 	return result
 
 
+# Генерирует случайную комбинацию для свободного режима с ограничениями:
+# - не более 2 пчёлок подряд;
+# - минимум один ёжик (чтобы не было 4 пчёлок подряд).
 func _generate_random_combo(n: int) -> Array:
 	var combo: Array = []
 

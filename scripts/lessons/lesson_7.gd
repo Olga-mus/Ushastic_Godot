@@ -405,15 +405,15 @@ func _on_start_button_pressed() -> void:
 		stump_button.set_locked(true)
 	if stump_button.has_method("stop_pulse"):
 		stump_button.stop_pulse()
-
-	await play_ushastik_voice("beeSwingRu.mp3")
-
+		
+	# Показываем карточки пчёлок
+	show_cards_group("bee")
+	
 	# Сажаем пчёлку на качели
 	await swing_set.show_bee()
 	_active_group = "bee"
 
-	# Показываем карточки пчёлок
-	show_cards_group("bee")
+	await play_ushastik_voice("beeSwingRu.mp3")
 
 	# ⭐ Простое качание с пчёлкой 2 цикла (без пульсации карточек)
 	pulse_enabled = false
@@ -472,6 +472,7 @@ func _on_start_button_pressed() -> void:
 		stump_button.stop_pulse()
 
 	# ⭐ Показываем кнопку «Задание» и перепривязываем её обработчик
+	await pause_between_replica()
 	_show_task_button()
 
 

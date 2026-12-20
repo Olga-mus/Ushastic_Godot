@@ -8,6 +8,66 @@
 [ext_resource type="Texture2D" uid="uid://b48402ysf03wt" path="res://assets/tree/tree.png" id="5_n615k"]
 [ext_resource type="PackedScene" uid="uid://bwsnq405ou84a" path="res://scenes/bird.tscn" id="6_ui58t"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_aqbdx"]
+bg_color = Color(0.8552634, 0.6091828, 0.31056246, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.8784314, 0.48235294, 0, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_l2dv0"]
+bg_color = Color(0.8552634, 0.6091828, 0.31056246, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.8784314, 0.48235294, 0, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ew40e"]
+bg_color = Color(0.8552634, 0.6091828, 0.31056246, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.8784314, 0.48235294, 0, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ui58t"]
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.2858819, 0.6358793, 0.85117674, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ut6ft"]
 bg_color = Color(0.2901961, 0.654902, 0.75686276, 0.21568628)
 border_width_left = 2
@@ -56,10 +116,38 @@ corner_radius_top_right = 250
 corner_radius_bottom_right = 250
 corner_radius_bottom_left = 250
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fjhke"]
+bg_color = Color(0.28688124, 0.6502096, 0.78758895, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.19607843, 0.4862745, 0.7019608, 1)
+corner_radius_top_left = 50
+corner_radius_top_right = 50
+corner_radius_bottom_right = 50
+corner_radius_bottom_left = 50
+expand_margin_left = 30.0
+expand_margin_top = 10.0
+expand_margin_right = 30.0
+expand_margin_bottom = 10.0
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
 [node name="Lesson1" unique_id=1921475603 instance=ExtResource("1_38hbx")]
 offset_left = -7.0
 offset_right = -7.0
 script = ExtResource("2_2o3t5")
+
+[node name="RepeatButton" parent="MarginContainer/VBoxContainer/PanelContainer/HBoxContainer" parent_id_path=PackedInt32Array(1683751841) index="0" unique_id=823475134]
+theme_override_styles/pressed = SubResource("StyleBoxFlat_aqbdx")
+theme_override_styles/hover = SubResource("StyleBoxFlat_l2dv0")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_ew40e")
+
+[node name="HomeButton" parent="MarginContainer/VBoxContainer/PanelContainer/HBoxContainer" parent_id_path=PackedInt32Array(1683751841) index="1" unique_id=283070266]
+theme_override_styles/pressed = SubResource("StyleBoxFlat_ui58t")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ui58t")
 
 [node name="PersonsContainer" parent="MarginContainer/VBoxContainer" parent_id_path=PackedInt32Array(815305948) index="1" unique_id=1618720116]
 mouse_filter = 2
@@ -70,6 +158,8 @@ layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_styles/normal = SubResource("StyleBoxFlat_ut6ft")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_ut6ft")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ut6ft")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_0q20i")
 
 [node name="hole" type="TextureRect" parent="MarginContainer/VBoxContainer/PersonsContainer/BearButton" index="0" unique_id=1281506712]
@@ -99,6 +189,8 @@ layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_styles/normal = SubResource("StyleBoxFlat_3po83")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_3po83")
+theme_override_styles/hover = SubResource("StyleBoxFlat_3po83")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_n615k")
 
 [node name="tree" type="TextureRect" parent="MarginContainer/VBoxContainer/PersonsContainer/BirdButton" index="0" unique_id=569180662]
@@ -120,6 +212,10 @@ stretch_mode = 5
 [node name="Bird" parent="MarginContainer/VBoxContainer/PersonsContainer/BirdButton" index="1" unique_id=997580156 instance=ExtResource("6_ui58t")]
 position = Vector2(217.99998, 97.99999)
 scale = Vector2(0.9, 0.9)
+
+[node name="CustomButtom" parent="MarginContainer" parent_id_path=PackedInt32Array(1191065956) index="1" unique_id=922711477]
+theme_override_styles/pressed = SubResource("StyleBoxFlat_fjhke")
+theme_override_styles/hover = SubResource("StyleBoxFlat_fjhke")
 
 [node name="VoicePlayer" type="AudioStreamPlayer" parent="." index="2" unique_id=2025303538]
 stream = ExtResource("2_a3un5")
