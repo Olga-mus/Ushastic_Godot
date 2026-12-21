@@ -174,7 +174,7 @@ offset_right = 40.0
 offset_bottom = 40.0
 texture = ExtResource("4_3i58s")
 
-[node name="CustomButtom" parent="MarginContainer" parent_id_path=PackedInt32Array(1191065956) index="1" unique_id=922711477]
+[node name="CustomButton" parent="MarginContainer" parent_id_path=PackedInt32Array(1191065956) index="1" unique_id=922711477]
 z_index = 10
 theme_override_styles/pressed = SubResource("StyleBoxFlat_rfis6")
 theme_override_styles/hover = SubResource("StyleBoxFlat_rfis6")

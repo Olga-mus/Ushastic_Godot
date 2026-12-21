@@ -10,7 +10,7 @@ extends Control
 # ------------------------------------------------------------
 # ССЫЛКИ НА УЗЛЫ СЦЕНЫ
 # ------------------------------------------------------------
-@onready var start_button: Button = $MarginContainer/CustomButtom
+@onready var start_button: Button = $MarginContainer/CustomButton
 @onready var voice_player: AudioStreamPlayer = $VoicePlayer
 @onready var elk_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/ElkButton
 @onready var squirrel_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/SquirrelButton

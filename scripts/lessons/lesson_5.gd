@@ -44,7 +44,7 @@ const REPLICA_PAUSE := 1.0
 # ССЫЛКИ НА УЗЛЫ СЦЕНЫ
 # ------------------------------------------------------------
 @onready var cards_container_v_box: VBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox
-@onready var start_buttom: Button = $MarginContainer/CustomButtom
+@onready var start_button: Button = $MarginContainer/CustomButton
 @onready var voice_player: AudioStreamPlayer = $VoicePlayer
 @onready var ushastic: Node2D = $MarginContainer/VBoxContainer/PersonsContainer/UshasticContainer/Ushastic
 @onready var persons_container: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer
@@ -100,7 +100,7 @@ func _ready() -> void:
 	_default_sfx_stream = sfx_player.stream
 
 	# Кнопка «Начать» срабатывает один раз
-	start_buttom.pressed.connect(_on_start_button_pressed, CONNECT_ONE_SHOT)
+	start_button.pressed.connect(_on_start_button_pressed, CONNECT_ONE_SHOT)
 
 	# Кнопка «Повтор» просто выставляет флаг; обработка идёт в цикле сбора тапов
 	repeat_button.pressed.connect(func(): _repeat_requested = true)
@@ -111,7 +111,7 @@ func _ready() -> void:
 # ОСНОВНОЙ СЦЕНАРИЙ УРОКА
 # ============================================================
 func _on_start_button_pressed() -> void:
-	start_buttom.hide()
+	start_button.hide()
 
 	# 1. Приветствие Ушастика (с паузами 1 сек до/после внутри play_ushastik_voice)
 	await play_ushastik_voice("lesson5", "greetingRu.mp3")
@@ -178,10 +178,10 @@ func _on_start_button_pressed() -> void:
 	_stop_all_audio()
 
 	# 6. Кнопка «Задание»
-	start_buttom.text = "Задание"
-	start_buttom.show()
-	await start_buttom.pressed
-	start_buttom.hide()
+	start_button.text = "Задание"
+	start_button.show()
+	await start_button.pressed
+	start_button.hide()
 
 	_stop_all_audio()
 	await get_tree().create_timer(0.3).timeout

@@ -5,7 +5,7 @@ extends HBoxContainer
 
 @onready var repeat_button: Button = $"../PanelContainer/HBoxContainer/RepeatButton"
 @onready var home_button: Button = $"../PanelContainer/HBoxContainer/HomeButton"
-@onready var task_button: Button = $"../../CustomButtom"
+@onready var task_button: Button = $"../../CustomButton"
 
 
 func _ready() -> void:

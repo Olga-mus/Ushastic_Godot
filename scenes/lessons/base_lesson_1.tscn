@@ -194,7 +194,7 @@ script = ExtResource("9_v3c4y")
 
 [node name="Ushastic" parent="MarginContainer/VBoxContainer/PersonsContainer/UshasticContainer" unique_id=1536299866 instance=ExtResource("10_vst4d")]
 
-[node name="CustomButtom" parent="MarginContainer" unique_id=922711477 instance=ExtResource("13_6o5ym")]
+[node name="CustomButton" parent="MarginContainer" unique_id=922711477 instance=ExtResource("13_6o5ym")]
 custom_minimum_size = Vector2(400, 120)
 layout_mode = 2
 size_flags_horizontal = 4

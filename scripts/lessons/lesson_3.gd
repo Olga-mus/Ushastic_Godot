@@ -8,7 +8,7 @@ extends Control
 # ============================================================
 @onready var repeat_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/RepeatButton
 @onready var check_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BottomInventoryContainer/CheckButton
-@onready var start_button: Button = $MarginContainer/CustomButtom
+@onready var start_button: Button = $MarginContainer/CustomButton
 @onready var voice_player: AudioStreamPlayer = $VoicePlayer
 @onready var ushastic_container: Control = $MarginContainer/VBoxContainer/PersonsContainer/UshasticContainer
 @onready var cards_container: PanelContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer

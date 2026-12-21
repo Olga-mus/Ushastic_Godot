@@ -35,7 +35,7 @@ const QUIZ_NOTE_DELAY = 0.75
 const REPLICA_PAUSE := 1.0
 
 @onready var piano: Control = $MarginContainer/VBoxContainer/PersonsContainer/Piano
-@onready var start_button: Button = $MarginContainer/CustomButtom
+@onready var start_button: Button = $MarginContainer/CustomButton
 @onready var voice_player: AudioStreamPlayer = $VoicePlayer
 @onready var ushastic: Node2D = $MarginContainer/VBoxContainer/PersonsContainer/UshasticContainer/Ushastic
 

@@ -213,7 +213,7 @@ stretch_mode = 5
 position = Vector2(217.99998, 97.99999)
 scale = Vector2(0.9, 0.9)
 
-[node name="CustomButtom" parent="MarginContainer" parent_id_path=PackedInt32Array(1191065956) index="1" unique_id=922711477]
+[node name="CustomButton" parent="MarginContainer" parent_id_path=PackedInt32Array(1191065956) index="1" unique_id=922711477]
 theme_override_styles/pressed = SubResource("StyleBoxFlat_fjhke")
 theme_override_styles/hover = SubResource("StyleBoxFlat_fjhke")
 

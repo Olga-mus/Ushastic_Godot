@@ -165,10 +165,10 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_6sakk")
 [node name="tree" parent="MarginContainer/VBoxContainer/PersonsContainer/WolfButton" index="0" unique_id=2130472027]
 mouse_filter = 2
 
-[node name="CustomButtom" parent="MarginContainer" parent_id_path=PackedInt32Array(1191065956) index="1" unique_id=922711477]
+[node name="CustomButton" parent="MarginContainer" parent_id_path=PackedInt32Array(1191065956) index="1" unique_id=922711477]
 theme_override_styles/pressed = SubResource("StyleBoxFlat_jr30k")
 theme_override_styles/hover = SubResource("StyleBoxFlat_0k2dk")
 
 [node name="VoicePlayer" type="AudioStreamPlayer" parent="." index="5" unique_id=431370850]
 
-[connection signal="pressed" from="MarginContainer/CustomButtom" to="." method="_on_start_button_pressed"]
+[connection signal="pressed" from="MarginContainer/CustomButton" to="." method="_on_start_button_pressed"]
