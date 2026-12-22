@@ -54,6 +54,36 @@ shadow_color = Color(0, 0, 0, 0.27450982)
 shadow_size = 3
 shadow_offset = Vector2(0, 4)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0u2wm"]
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.2858819, 0.6358793, 0.85117674, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tmnof"]
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.2858819, 0.6358793, 0.85117674, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ut6ft"]
 bg_color = Color(0.2901961, 0.654902, 0.75686276, 0.21568628)
 border_width_left = 2
@@ -109,6 +139,10 @@ script = ExtResource("2_tdyey")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_gn0jn")
 theme_override_styles/hover = SubResource("StyleBoxFlat_bhwul")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_pxlui")
+
+[node name="HomeButton" parent="MarginContainer/VBoxContainer/PanelContainer/HBoxContainer" parent_id_path=PackedInt32Array(1683751841) index="1" unique_id=283070266]
+theme_override_styles/pressed = SubResource("StyleBoxFlat_0u2wm")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tmnof")
 
 [node name="PersonsContainer" parent="MarginContainer/VBoxContainer" parent_id_path=PackedInt32Array(815305948) index="1" unique_id=1618720116]
 script = ExtResource("2_elqmf")

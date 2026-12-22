@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://de0icm1vckv8u"]
 
+[ext_resource type="Script" uid="uid://6aj7u4ssod3a" path="res://scripts/title.gd" id="1_7af2g"]
 [ext_resource type="PackedScene" uid="uid://wq4605g3657u" path="res://scenes/bg.tscn" id="1_j7wrs"]
 [ext_resource type="Script" uid="uid://betgd8ct6kfot" path="res://scripts/menu/h_box_container.gd" id="2_fws66"]
 [ext_resource type="Theme" uid="uid://ddcq6l6aotynp" path="res://new_theme.tres" id="3_hh0fu"]
@@ -85,6 +86,7 @@ grow_horizontal = 2
 grow_vertical = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
+script = ExtResource("1_7af2g")
 
 [node name="BG" parent="." unique_id=85606813 instance=ExtResource("1_j7wrs")]
 

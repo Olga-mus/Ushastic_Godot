@@ -42,7 +42,9 @@ const REPLICA_PAUSE := 1.0
 # ⭐ ССЫЛКА НА ВТОРОГО УШАСТИКА (прыгающего)
 @onready var jumping_ushastic: Node2D = $MarginContainer/VBoxContainer/PersonsContainer/JumpingUshastic
 @onready var repeat_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/RepeatButton
+@onready var home_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/HomeButton
 
+const MAP_SCENE_PATH := "res://scenes/map.tscn"
 # ============================================================
 # ⭐ ПЕРЕМЕННЫЕ ЛОГИКИ
 # ============================================================
@@ -65,6 +67,7 @@ var progress: LessonProgress
 # ⭐ ИНИЦИАЛИЗАЦИЯ
 # ============================================================
 func _ready() -> void:
+	home_button.pressed.connect(_on_home_pressed)
 	# Создаём компонент прогресса и подключаем его к сцене урока
 	progress = LessonProgress.new()
 	add_child(progress)
@@ -86,7 +89,14 @@ func _ready() -> void:
 	eval_timer.timeout.connect(_evaluate_quiz_direction)
 	add_child(eval_timer)
 
-
+func _on_home_pressed() -> void:
+	# Небольшая пауза (0.12 сек), чтобы успела проиграться анимация нажатия на кнопку
+	await get_tree().create_timer(0.12).timeout
+	
+	if ResourceLoader.exists(MAP_SCENE_PATH):
+		get_tree().change_scene_to_file(MAP_SCENE_PATH)
+	else:
+		push_error("Сцена карты не найдена: " + MAP_SCENE_PATH)
 # ============================================================
 # ⭐ ПАУЗА МЕЖДУ РЕПЛИКАМИ
 # ============================================================

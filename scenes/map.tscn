@@ -1,0 +1,322 @@
+[gd_scene format=3 uid="uid://dm7ig5f8gthms"]
+
+[ext_resource type="Script" uid="uid://veddsjyqgwl3" path="res://scripts/map.gd" id="1_2lpho"]
+[ext_resource type="Texture2D" uid="uid://20fbv1aimkff" path="res://assets/map/map.png" id="1_4xfga"]
+[ext_resource type="PackedScene" uid="uid://dm3okyglt34e4" path="res://scenes/lessons/home_button.tscn" id="2_paxxb"]
+[ext_resource type="Texture2D" uid="uid://cnqyss8ccuvqc" path="res://assets/hole/hole.png" id="4_0cso3"]
+[ext_resource type="PackedScene" uid="uid://dw8tfoual2p0c" path="res://scenes/ushastic.tscn" id="4_2klcf"]
+[ext_resource type="Texture2D" uid="uid://c5s06uxw8npci" path="res://assets/icon/lock.png" id="4_nakos"]
+[ext_resource type="Texture2D" uid="uid://dhdk8e6domjbb" path="res://assets/box/box.png" id="5_2klcf"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2klcf"]
+bg_color = Color(0.8552634, 0.6091828, 0.31056246, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.8784314, 0.48235294, 0, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2lpho"]
+bg_color = Color(0.8552634, 0.6091828, 0.31056246, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.8784314, 0.48235294, 0, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+shadow_color = Color(0, 0, 0, 0.27450982)
+shadow_size = 3
+shadow_offset = Vector2(0, 4)
+
+[node name="Map" type="Control" unique_id=952672316]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_2lpho")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=707722334]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.96862745, 0.8392157, 0.76862746, 1)
+
+[node name="AspectRatioContainer" type="AspectRatioContainer" parent="ColorRect" unique_id=1542454677]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+ratio = 1.778
+
+[node name="TextureRect" type="TextureRect" parent="ColorRect/AspectRatioContainer" unique_id=1928724748]
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("1_4xfga")
+expand_mode = 1
+
+[node name="ButtonHole1" type="TextureButton" parent="ColorRect/AspectRatioContainer/TextureRect" unique_id=2021827745]
+custom_minimum_size = Vector2(400, 300)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.029000001
+anchor_top = 0.089
+anchor_right = 0.208
+anchor_bottom = 0.333
+offset_left = -39.68
+offset_top = -24.107986
+offset_right = 16.639984
+offset_bottom = 12.404968
+texture_normal = ExtResource("4_0cso3")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Lock" type="TextureRect" parent="ColorRect/AspectRatioContainer/TextureRect/ButtonHole1" unique_id=1786644238]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.16000001
+anchor_top = -0.054
+anchor_right = 0.66
+anchor_bottom = 0.906
+offset_left = 31.999992
+offset_top = 8.132496
+offset_right = -118.0
+offset_bottom = -194.86752
+scale = Vector2(1.1, 1.1)
+texture = ExtResource("4_nakos")
+
+[node name="ButtonHole2" type="TextureButton" parent="ColorRect/AspectRatioContainer/TextureRect" unique_id=1550033870]
+custom_minimum_size = Vector2(400, 300)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.16700001
+anchor_top = 0.62200004
+anchor_right = 0.34600002
+anchor_bottom = 0.859
+offset_left = -32.640015
+offset_top = -15.743591
+offset_right = 23.679993
+offset_bottom = 28.32843
+texture_normal = ExtResource("4_0cso3")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Lock" type="TextureRect" parent="ColorRect/AspectRatioContainer/TextureRect/ButtonHole2" unique_id=598644652]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.28
+anchor_top = -0.053000003
+anchor_right = 0.595
+anchor_bottom = 0.77400005
+offset_left = -24.0
+offset_top = 7.9000006
+offset_right = -100.000015
+offset_bottom = -155.20001
+scale = Vector2(1.1, 1.1)
+texture = ExtResource("4_nakos")
+
+[node name="ButtonHole3" type="TextureButton" parent="ColorRect/AspectRatioContainer/TextureRect" unique_id=1337505431]
+custom_minimum_size = Vector2(400, 300)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.22900002
+anchor_top = 0.074
+anchor_right = 0.42100003
+anchor_bottom = 0.28100002
+offset_left = -15.680023
+offset_top = -39.977516
+offset_right = 15.679932
+offset_bottom = 36.490417
+texture_normal = ExtResource("4_0cso3")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Lock" type="TextureRect" parent="ColorRect/AspectRatioContainer/TextureRect/ButtonHole3" unique_id=293927044]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.25500003
+anchor_right = 0.62
+anchor_bottom = 0.85300004
+offset_left = -6.0000076
+offset_top = -8.0
+offset_right = -102.0
+offset_bottom = -178.90001
+scale = Vector2(1.1, 1.1)
+texture = ExtResource("4_nakos")
+
+[node name="ButtonHole5" type="TextureButton" parent="ColorRect/AspectRatioContainer/TextureRect" unique_id=865767696]
+custom_minimum_size = Vector2(400, 300)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.44200003
+anchor_top = 0.059000004
+anchor_right = 0.642
+anchor_bottom = 0.289
+offset_left = -16.640076
+offset_top = -15.779545
+offset_right = -0.64001465
+offset_bottom = 35.8515
+texture_normal = ExtResource("4_0cso3")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Lock" type="TextureRect" parent="ColorRect/AspectRatioContainer/TextureRect/ButtonHole5" unique_id=486413447]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.24000001
+anchor_right = 0.64000005
+anchor_bottom = 0.79700005
+offset_left = 8.0
+offset_top = -8.0
+offset_right = -102.00003
+offset_bottom = -162.10002
+scale = Vector2(1.1, 1.1)
+texture = ExtResource("4_nakos")
+
+[node name="ButtonHole4" type="TextureButton" parent="ColorRect/AspectRatioContainer/TextureRect" unique_id=1112873450]
+custom_minimum_size = Vector2(400, 300)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.36200002
+anchor_top = 0.674
+anchor_right = 0.558
+anchor_bottom = 0.882
+offset_left = -15.040039
+offset_top = -39.896545
+offset_right = 8.639893
+offset_bottom = 35.491516
+texture_normal = ExtResource("4_0cso3")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Lock" type="TextureRect" parent="ColorRect/AspectRatioContainer/TextureRect/ButtonHole4" unique_id=1092482690]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.28
+anchor_right = 0.64000005
+anchor_bottom = 0.827
+offset_left = -16.0
+offset_top = -16.0
+offset_right = -110.00003
+offset_bottom = -179.1
+scale = Vector2(1.1, 1.1)
+texture = ExtResource("4_nakos")
+
+[node name="ButtonHole6" type="TextureButton" parent="ColorRect/AspectRatioContainer/TextureRect" unique_id=665979703]
+custom_minimum_size = Vector2(400, 300)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.61700004
+anchor_top = 0.71900004
+anchor_right = 0.804
+anchor_bottom = 0.9480001
+offset_left = -24.640137
+offset_top = -40.49048
+offset_right = 16.319946
+offset_bottom = 12.220398
+texture_normal = ExtResource("4_0cso3")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Lock" type="TextureRect" parent="ColorRect/AspectRatioContainer/TextureRect/ButtonHole6" unique_id=399787053]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.24000001
+anchor_right = 0.615
+anchor_bottom = 0.79700005
+offset_top = -16.0
+offset_right = -100.0
+offset_bottom = -170.10002
+scale = Vector2(1.1, 1.1)
+texture = ExtResource("4_nakos")
+
+[node name="ButtonHole7" type="TextureButton" parent="ColorRect/AspectRatioContainer/TextureRect" unique_id=1903992726]
+custom_minimum_size = Vector2(400, 300)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.679
+anchor_top = 0.074
+anchor_right = 0.85800004
+anchor_bottom = 0.27400002
+offset_left = -23.680054
+offset_top = -47.977516
+offset_right = 32.639893
+offset_bottom = 36.04947
+texture_normal = ExtResource("4_0cso3")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Lock" type="TextureRect" parent="ColorRect/AspectRatioContainer/TextureRect/ButtonHole7" unique_id=184857733]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.28
+anchor_right = 0.66
+anchor_bottom = 0.87700003
+offset_left = -8.0
+offset_right = -110.0
+offset_bottom = -178.1
+scale = Vector2(1.1, 1.1)
+texture = ExtResource("4_nakos")
+
+[node name="HomeButton" parent="ColorRect/AspectRatioContainer/TextureRect" unique_id=823475134 instance=ExtResource("2_paxxb")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.86700004
+anchor_top = 0.044000003
+anchor_right = 0.96900004
+anchor_bottom = 0.22200002
+offset_left = 15.359863
+offset_top = -7.514065
+offset_right = 19.519897
+offset_bottom = 0.2699585
+theme_override_styles/pressed = SubResource("StyleBoxFlat_2klcf")
+theme_override_styles/hover = SubResource("StyleBoxFlat_2lpho")
+
+[node name="BoxButton" type="TextureButton" parent="ColorRect/AspectRatioContainer/TextureRect" unique_id=1273233384]
+custom_minimum_size = Vector2(300, 200)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.83300006
+anchor_top = 0.652
+anchor_right = 0.95800006
+anchor_bottom = 0.80700004
+offset_left = -7.3601074
+offset_top = -16.07196
+offset_right = 52.639893
+offset_bottom = 16.54889
+texture_normal = ExtResource("5_2klcf")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="UshasticPoint" type="Control" parent="ColorRect/AspectRatioContainer/TextureRect" unique_id=2085002855]
+layout_mode = 1
+anchor_left = 0.037
+anchor_top = 0.69600004
+anchor_right = 0.12900001
+anchor_bottom = 0.88900006
+offset_left = -31.04
+offset_top = -751.58606
+offset_right = -207.68002
+offset_bottom = -920.00006
+offset_transform_enabled = true
+offset_transform_position = Vector2(118, 803)
+
+[node name="Ushastic" parent="ColorRect/AspectRatioContainer/TextureRect/UshasticPoint" unique_id=1536299866 instance=ExtResource("4_2klcf")]
+scale = Vector2(0.5, 0.5)

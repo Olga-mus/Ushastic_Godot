@@ -18,7 +18,9 @@ extends Control
 @onready var song_player: AudioStreamPlayer = $SongPlayer
 @onready var top_slots_container: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/TopSlotsContainer
 @onready var bottom_inventory_container: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainer/MarginContainer/VBoxContainer/BottomInventoryContainer
+@onready var home_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/HomeButton
 
+const MAP_SCENE_PATH := "res://scenes/map.tscn"
 # ============================================================
 # ⭐ ПЕРЕМЕННЫЕ ЛОГИКИ
 # ============================================================
@@ -40,6 +42,7 @@ const REPLICA_PAUSE := 1.0
 # ⭐ ИНИЦИАЛИЗАЦИЯ
 # ============================================================
 func _ready() -> void:
+	home_button.pressed.connect(_on_home_pressed)
 	# Подключаем общий компонент прогресса
 	progress = LessonProgress.new()
 	add_child(progress)
@@ -64,7 +67,14 @@ func _ready() -> void:
 	delete_sfx_player.stream = load("res://assets/sounds/lesson3/deleteCard.mp3")
 	add_child(delete_sfx_player)
 
-
+func _on_home_pressed() -> void:
+	# Небольшая пауза (0.12 сек), чтобы успела проиграться анимация нажатия на кнопку
+	await get_tree().create_timer(0.12).timeout
+	
+	if ResourceLoader.exists(MAP_SCENE_PATH):
+		get_tree().change_scene_to_file(MAP_SCENE_PATH)
+	else:
+		push_error("Сцена карты не найдена: " + MAP_SCENE_PATH)
 # ============================================================
 # ⭐ ПАУЗА МЕЖДУ РЕПЛИКАМИ
 # ============================================================

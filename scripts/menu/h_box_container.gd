@@ -137,10 +137,11 @@ func _set_button_text_color(button: Button, color: Color) -> void:
 		button.add_theme_color_override(state, color)
 
 # Вспомогательная функция для настройки теней
-func _set_button_shadow(style: StyleBoxFlat, shadow_color: Color, size: int, offset: Vector2) -> void:
+func _set_button_shadow(style: StyleBoxFlat, shadow_color: Color, shadow_size_val: int, offset: Vector2) -> void:
 	style.shadow_color = shadow_color
-	style.shadow_size = size
+	style.shadow_size = shadow_size_val
 	style.shadow_offset = offset
+
 
 func _animate_scale(button: Button, target_scale: float) -> void:
 	if tween:

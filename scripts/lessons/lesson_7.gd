@@ -66,7 +66,9 @@ const TASK_COMBOS := [
 @onready var cards_container_v_box: VBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox
 @onready var cards_container_h_box: HBoxContainer = $MarginContainer/VBoxContainer/PersonsContainer/CardsContainerVBox/CardsContainerHBox
 @onready var finger: Control = $MarginContainer/VBoxContainer/PersonsContainer/StumpButton/Finger
+@onready var home_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/HomeButton
 
+const MAP_SCENE_PATH := "res://scenes/map.tscn"
 # Динамические массивы карточек в визуальном порядке HBox
 var hedgehog_cards: Array[Control] = []
 var bee_cards: Array[Control] = []
@@ -108,6 +110,7 @@ var _tap_start_time: float = 0.0
 # ИНИЦИАЛИЗАЦИЯ
 # ============================================================
 func _ready() -> void:
+	home_button.pressed.connect(_on_home_pressed)
 	print("--- Урок 7 загружен ---")
 
 	_collect_cards()
@@ -147,7 +150,15 @@ func _ready() -> void:
 	if not stump_button.pressed.is_connected(_on_stump_tap):
 		stump_button.pressed.connect(_on_stump_tap)
 
-
+func _on_home_pressed() -> void:
+	# Небольшая пауза (0.12 сек), чтобы успела проиграться анимация нажатия на кнопку
+	await get_tree().create_timer(0.12).timeout
+	
+	if ResourceLoader.exists(MAP_SCENE_PATH):
+		get_tree().change_scene_to_file(MAP_SCENE_PATH)
+	else:
+		push_error("Сцена карты не найдена: " + MAP_SCENE_PATH)
+		
 # Собираем карточки в порядке их следования в HBox
 func _collect_cards() -> void:
 	hedgehog_cards.clear()

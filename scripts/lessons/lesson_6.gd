@@ -22,7 +22,9 @@ extends Control
 
 # Ушастик — нужен для анимаций jump_ushastic() и play_fail()
 @onready var ushastic: Node2D = $MarginContainer/VBoxContainer/PersonsContainer/UshasticContainer/Ushastic
+@onready var home_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/HomeButton
 
+const MAP_SCENE_PATH := "res://scenes/map.tscn"
 # ------------------------------------------------------------
 # КОНСТАНТЫ
 # ------------------------------------------------------------
@@ -80,6 +82,7 @@ var progress: LessonProgress
 # ============================================================
 func _ready() -> void:
 	print("--- Урок 6 загружен ---")
+	home_button.pressed.connect(_on_home_pressed)
 
 	# Создаём общий компонент прогресса и подключаем к сцене урока
 	progress = LessonProgress.new()
@@ -119,7 +122,14 @@ func _ready() -> void:
 	# Один раз выбираем случайную пару нот: волк ниже, лиса выше.
 	pick_random_contrasting_notes()
 
-
+func _on_home_pressed() -> void:
+	# Небольшая пауза (0.12 сек), чтобы успела проиграться анимация нажатия на кнопку
+	await get_tree().create_timer(0.12).timeout
+	
+	if ResourceLoader.exists(MAP_SCENE_PATH):
+		get_tree().change_scene_to_file(MAP_SCENE_PATH)
+	else:
+		push_error("Сцена карты не найдена: " + MAP_SCENE_PATH)
 # ============================================================
 # ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ИНТЕРФЕЙСА
 # ============================================================

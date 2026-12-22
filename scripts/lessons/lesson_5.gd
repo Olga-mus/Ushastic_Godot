@@ -57,7 +57,9 @@ const REPLICA_PAUSE := 1.0
 
 # Второй Ушастик (если используется для прыжков) — может отсутствовать в сцене
 @onready var jumping_ushastic: Node2D = get_node_or_null("MarginContainer/VBoxContainer/PersonsContainer/JumpingUshastic")
+@onready var home_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/HomeButton
 
+const MAP_SCENE_PATH := "res://scenes/map.tscn"
 # ------------------------------------------------------------
 # ПЕРЕМЕННЫЕ СОСТОЯНИЯ
 # ------------------------------------------------------------
@@ -77,6 +79,7 @@ var progress: LessonProgress
 # ИНИЦИАЛИЗАЦИЯ
 # ============================================================
 func _ready() -> void:
+	home_button.pressed.connect(_on_home_pressed)
 	# Создаём общий компонент прогресса и подключаем его к сцене урока
 	progress = LessonProgress.new()
 	add_child(progress)
@@ -106,6 +109,14 @@ func _ready() -> void:
 	repeat_button.pressed.connect(func(): _repeat_requested = true)
 	_set_repeat_enabled(false)
 
+func _on_home_pressed() -> void:
+	# Небольшая пауза (0.12 сек), чтобы успела проиграться анимация нажатия на кнопку
+	await get_tree().create_timer(0.12).timeout
+	
+	if ResourceLoader.exists(MAP_SCENE_PATH):
+		get_tree().change_scene_to_file(MAP_SCENE_PATH)
+	else:
+		push_error("Сцена карты не найдена: " + MAP_SCENE_PATH)
 
 # ============================================================
 # ОСНОВНОЙ СЦЕНАРИЙ УРОКА

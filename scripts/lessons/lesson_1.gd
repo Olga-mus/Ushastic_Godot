@@ -16,7 +16,9 @@ extends Control
 @onready var bird_button: Button = $MarginContainer/VBoxContainer/PersonsContainer/BirdButton
 @onready var ushastic: Node2D = $MarginContainer/VBoxContainer/PersonsContainer/UshasticContainer/Ushastic
 @onready var repeat_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/RepeatButton
+@onready var home_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/HomeButton
 
+const MAP_SCENE_PATH := "res://scenes/map.tscn"
 # ------------------------------------------------------------
 # ЗВУКИ ЖИВОТНЫХ (Shuffle Bag)
 # ------------------------------------------------------------
@@ -53,6 +55,7 @@ const COLOR_NORMAL = Color(1, 1, 1)
 # ИНИЦИАЛИЗАЦИЯ
 # ============================================================
 func _ready() -> void:
+	home_button.pressed.connect(_on_home_pressed)
 	# Создаём компонент прогресса и подключаем его к сцене урока
 	progress = LessonProgress.new()
 	add_child(progress)
@@ -77,6 +80,14 @@ func _ready() -> void:
 		var path_bear := "res://assets/sounds/lesson1/task/%dbear.mp3" % i
 		bear_sounds.append(load(path_bear))
 
+func _on_home_pressed() -> void:
+	# Небольшая пауза (0.12 сек), чтобы успела проиграться анимация нажатия на кнопку
+	await get_tree().create_timer(0.12).timeout
+	
+	if ResourceLoader.exists(MAP_SCENE_PATH):
+		get_tree().change_scene_to_file(MAP_SCENE_PATH)
+	else:
+		push_error("Сцена карты не найдена: " + MAP_SCENE_PATH)
 
 # ============================================================
 # ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
