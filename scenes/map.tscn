@@ -305,6 +305,20 @@ texture_normal = ExtResource("5_2klcf")
 ignore_texture_size = true
 stretch_mode = 5
 
+[node name="Lock" type="TextureRect" parent="ColorRect/AspectRatioContainer/TextureRect/BoxButton" unique_id=467630046]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.28
+anchor_top = -0.28
+anchor_right = 0.66700006
+anchor_bottom = 0.8
+offset_left = -12.0
+offset_top = -0.06750488
+offset_right = 1.8999786
+offset_bottom = -16.067505
+scale = Vector2(1.1, 1.1)
+texture = ExtResource("4_nakos")
+
 [node name="UshasticPoint" type="Control" parent="ColorRect/AspectRatioContainer/TextureRect" unique_id=2085002855]
 layout_mode = 1
 anchor_left = 0.037

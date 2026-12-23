@@ -138,9 +138,6 @@ texture_normal = ExtResource("4_tx7ee")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="Control" type="Control" parent="ColorRect/Table/MarginContainer/VBoxContainer/HBoxContainer" unique_id=1955836198]
-layout_mode = 2
-
 [node name="Spacer" type="Control" parent="ColorRect/Table/MarginContainer/VBoxContainer/HBoxContainer" unique_id=498883721]
 custom_minimum_size = Vector2(700, 0)
 layout_mode = 2
