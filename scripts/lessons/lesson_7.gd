@@ -2,8 +2,21 @@ extends Control
 
 # ============================================================
 # УРОК 7: «Качели в лесу» (Ёжик и пчёлки)
-# Пчёлка: 1 карточка = 2 секунды = animate_bees(2.0)
-# Вспышка сиденья — каждую 1 сек, taka.mp3 и старт карточки — раз в 2 сек.
+# ------------------------------------------------------------
+# Механика:
+# - Ёжик: 1 удар раз в 2 секунды (тики на 1.0 и 3.0 сек внутри 4-сек цикла).
+# - Пчёлка: 2 удара в секунду, карточка запускается раз в 2 сек.
+# - Ребёнок стучит ритм по пеньку. Проверка — по попаданию в тики качелей.
+#
+# ⭐ ИСПРАВЛЕНИЯ ДЛЯ МОБИЛЬНЫХ УСТРОЙСТВ:
+# 1. Тапы по пеньку собираются через button_down, а не pressed.
+#    На Android/iOS pressed может не прийти, если палец чуть сдвинулся.
+# 2. Добавлен дебаунс MIN_TAP_INTERVAL_MSEC (150 мс), чтобы одно касание
+#    на телефоне не засчитывалось дважды (touch + эмуляция мыши).
+# 3. Палец-подсказка не перехватывает касания (mouse_filter = IGNORE),
+#    иначе на мобильном тапы уходят в него, а не в кнопку.
+# 4. Сравнение mark_time с ожидаемыми тиками идёт с допуском
+#    TICK_MATCH_TOLERANCE (0.05 сек), а не через is_equal_approx.
 # ============================================================
 
 # ------------------------------------------------------------
@@ -41,11 +54,20 @@ const HEDGEHOG_TICKS := [1.0, 3.0]
 const BEE_TICKS := [1.0, 2.0, 3.0, 3.9]
 const BEE_SOUND_MARKS := [1.0, 3.0]
 
-# Ожидаемые удары пальцем/ребёнка для пчёлки за один цикл
+# Ожидаемые удары ребёнка для пчёлки за один цикл
 const BEE_TAP_MARKS := [1.0, 2.0, 3.0, 4.0]
 
 # Допуск по времени для тапов ребёнка (сек)
 const TAP_TOLERANCE := 0.45
+
+# ⭐ Допуск сравнения mark_time с ожидаемыми тиками (сек).
+# На мобильных из-за FPS/таймеров mark_time может прийти как 1.0003,
+# поэтому is_equal_approx (точность ~1e-5) пропускает тики.
+const TICK_MATCH_TOLERANCE := 0.05
+
+# ⭐ Минимальный интервал между тапами (мс) для защиты от двойного события
+# на мобильных (touch + эмуляция мыши).
+const MIN_TAP_INTERVAL_MSEC := 150
 
 # Комбинации для задания (3 персонажа в последовательности)
 const TASK_COMBOS := [
@@ -69,6 +91,7 @@ const TASK_COMBOS := [
 @onready var home_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/HomeButton
 
 const MAP_SCENE_PATH := "res://scenes/map.tscn"
+
 # Динамические массивы карточек в визуальном порядке HBox
 var hedgehog_cards: Array[Control] = []
 var bee_cards: Array[Control] = []
@@ -105,6 +128,9 @@ var _tap_collecting: bool = false
 var _tap_times: Array[float] = []
 var _tap_start_time: float = 0.0
 
+# ⭐ Время последнего засчитанного тапа (мс) для дебаунса на мобильных
+var _last_tap_msec: int = 0
+
 
 # ============================================================
 # ИНИЦИАЛИЗАЦИЯ
@@ -126,6 +152,12 @@ func _ready() -> void:
 	swing_set.hide()
 	stump_button.hide()
 
+	# ⭐ ВАЖНО ДЛЯ МОБИЛЬНЫХ:
+	# Палец-подсказка лежит внутри StumpButton. Если у него mouse_filter = STOP,
+	# он будет перехватывать касания по пеньку на телефоне.
+	if finger:
+		finger.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
 	# Прячем палец-подсказку
 	if finger and finger.has_method("hide_hint"):
 		finger.hide_hint()
@@ -146,19 +178,30 @@ func _ready() -> void:
 	if not start_button.pressed.is_connected(_on_start_button_pressed):
 		start_button.pressed.connect(_on_start_button_pressed)
 
-	# Слушаем тапы по пеньку для проверки ритма
-	if not stump_button.pressed.is_connected(_on_stump_tap):
-		stump_button.pressed.connect(_on_stump_tap)
+	# ⭐ ВАЖНО ДЛЯ МОБИЛЬНЫХ:
+	# Слушаем button_down (момент касания), а не pressed.
+	# button_down стабильно срабатывает на Android/iOS и не отменяется,
+	# если ребёнок слегка сдвинул палец.
+	if not stump_button.button_down.is_connected(_on_stump_tap):
+		stump_button.button_down.connect(_on_stump_tap)
 
+
+# Возврат на карту с паузой для анимации нажатия
 func _on_home_pressed() -> void:
-	# Небольшая пауза (0.12 сек), чтобы успела проиграться анимация нажатия на кнопку
+	home_button.disabled = true
+
+	if voice_player.playing:
+		voice_player.stop()
+
 	await get_tree().create_timer(0.12).timeout
-	
+
 	if ResourceLoader.exists(MAP_SCENE_PATH):
 		get_tree().change_scene_to_file(MAP_SCENE_PATH)
 	else:
 		push_error("Сцена карты не найдена: " + MAP_SCENE_PATH)
-		
+		home_button.disabled = false
+
+
 # Собираем карточки в порядке их следования в HBox
 func _collect_cards() -> void:
 	hedgehog_cards.clear()
@@ -196,11 +239,20 @@ func _get_free_sfx_player() -> AudioStreamPlayer:
 # ============================================================
 # СЧИТЫВАНИЕ ТАПОВ ПО ПЕНЬКУ И ПРОВЕРКА РИТМА
 # ============================================================
+# Коллектор тапов: записывает время каждого нажатия по пеньку.
+# ⭐ Дебаунс: на мобильных одно касание может прийти дважды
+# (touch + эмуляция мыши), поэтому игнорируем события чаще 150 мс.
 func _on_stump_tap() -> void:
 	if not _tap_collecting:
 		return
 
-	var t: float = Time.get_ticks_msec() / 1000.0 - _tap_start_time
+	var now_msec: int = Time.get_ticks_msec()
+
+	if now_msec - _last_tap_msec < MIN_TAP_INTERVAL_MSEC:
+		return
+	_last_tap_msec = now_msec
+
+	var t: float = (now_msec / 1000.0) - _tap_start_time
 	_tap_times.append(t)
 	print("👆 Тап по пеньку: ", t)
 
@@ -416,10 +468,10 @@ func _on_start_button_pressed() -> void:
 		stump_button.set_locked(true)
 	if stump_button.has_method("stop_pulse"):
 		stump_button.stop_pulse()
-		
+
 	# Показываем карточки пчёлок
 	show_cards_group("bee")
-	
+
 	# Сажаем пчёлку на качели
 	await swing_set.show_bee()
 	_active_group = "bee"
@@ -448,7 +500,6 @@ func _on_start_button_pressed() -> void:
 	# ========================================================
 	# ПОВТОР ЦИКЛА С ПЧЁЛКАМИ + ПАЛЕЦ КАЖДУЮ СЕКУНДУ
 	# ========================================================
-	# Разблокируем пенёк и запускаем его пульсацию (как у ёжика)
 	if stump_button.has_method("set_locked"):
 		stump_button.set_locked(false)
 	if stump_button.has_method("start_pulse"):
@@ -584,6 +635,7 @@ func _play_task_block(group: String) -> bool:
 
 	# 3. Начинаем сбор тапов до старта пальца и пульсации карточек
 	_tap_times.clear()
+	_last_tap_msec = 0  # ⭐ Сбрасываем дебаунс для нового блока
 	_tap_start_time = Time.get_ticks_msec() / 1000.0
 	_tap_collecting = true
 
@@ -659,8 +711,9 @@ func _on_swing_tick(cycle_idx: int, mark_time: float) -> void:
 			return
 
 		var is_sound_tick: bool = false
+		# ⭐ Сравнение с допуском, а не is_equal_approx
 		for sm in BEE_SOUND_MARKS:
-			if is_equal_approx(float(sm), mark_time):
+			if absf(mark_time - float(sm)) <= TICK_MATCH_TOLERANCE:
 				is_sound_tick = true
 				break
 
@@ -687,8 +740,9 @@ func _on_swing_tick(cycle_idx: int, mark_time: float) -> void:
 			return
 
 		var sub_idx: int = -1
+		# ⭐ Сравнение с допуском, а не is_equal_approx
 		for i in range(HEDGEHOG_TICKS.size()):
-			if is_equal_approx(float(HEDGEHOG_TICKS[i]), mark_time):
+			if absf(mark_time - float(HEDGEHOG_TICKS[i])) <= TICK_MATCH_TOLERANCE:
 				sub_idx = i
 				break
 

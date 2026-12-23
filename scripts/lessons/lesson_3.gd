@@ -1,7 +1,21 @@
 extends Control
-# Урок 3: ритм-карточки и слоты
+
+# ============================================================
+# УРОК 3: ритм-карточки и слоты
+# ------------------------------------------------------------
 # Логика морковок, конфетти, победы — в компоненте LessonProgress.
 # Паузы до/после реплик Ушастика — как в уроке 7.
+#
+# ⭐ ИСПРАВЛЕНИЯ ДЛЯ МОБИЛЬНЫХ УСТРОЙСТВ:
+# 1. Все кнопки срабатывают по button_down (момент касания),
+#    а не по pressed (отпускание). На Android/iOS pressed может не прийти,
+#    если палец ребёнка слегка сдвинулся при отпускании.
+# 2. Для кнопок выставлен action_mode = ACTION_MODE_BUTTON_PRESS.
+# 3. Добавлено подключение check_button (ранее сигнал не был подключён в _ready).
+# 4. В _on_home_pressed() останавливаются все аудиоплееры и блокируется кнопка.
+# 5. На время озвучки последовательности Ушастика кнопки «Повтор» и
+#    «Проверить» заблокированы, чтобы не было двойных нажатий.
+# ============================================================
 
 # ============================================================
 # ⭐ ССЫЛКИ НА УЗЛЫ
@@ -21,6 +35,7 @@ extends Control
 @onready var home_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/HomeButton
 
 const MAP_SCENE_PATH := "res://scenes/map.tscn"
+
 # ============================================================
 # ⭐ ПЕРЕМЕННЫЕ ЛОГИКИ
 # ============================================================
@@ -42,13 +57,30 @@ const REPLICA_PAUSE := 1.0
 # ⭐ ИНИЦИАЛИЗАЦИЯ
 # ============================================================
 func _ready() -> void:
-	home_button.pressed.connect(_on_home_pressed)
+	# ⭐ Для надёжного срабатывания на мобильных:
+	# все кнопки срабатывают в момент касания (button_down),
+	# а action_mode гарантирует реакцию по нажатию, а не по отпусканию.
+	for btn in [start_button, home_button, repeat_button, check_button]:
+		if btn:
+			btn.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+
+	# Подключаем кнопки через button_down
+	if not home_button.button_down.is_connected(_on_home_pressed):
+		home_button.button_down.connect(_on_home_pressed)
+	if not start_button.button_down.is_connected(_on_start_button_pressed):
+		start_button.button_down.connect(_on_start_button_pressed)
+	if not repeat_button.button_down.is_connected(_on_repeat_button_pressed):
+		repeat_button.button_down.connect(_on_repeat_button_pressed)
+	# ⭐ ВАЖНО: ранее check_button вообще не был подключён в _ready()
+	if not check_button.button_down.is_connected(_on_check_button_pressed):
+		check_button.button_down.connect(_on_check_button_pressed)
+
 	# Подключаем общий компонент прогресса
 	progress = LessonProgress.new()
 	add_child(progress)
 	progress.setup(self)
 
-	start_button.pressed.connect(_on_start_button_pressed)
+	# Прячем игровые элементы до старта
 	cards_container.hide()
 	top_slots_container.hide()
 	bottom_inventory_container.hide()
@@ -56,25 +88,42 @@ func _ready() -> void:
 
 	# Подключаем сигнал от каждого слота
 	for slot in top_slots_container.get_children():
-		slot.slot_updated.connect(_on_slot_updated)
+		if not slot.slot_updated.is_connected(_on_slot_updated):
+			slot.slot_updated.connect(_on_slot_updated)
 
+	# На старте повтор заблокирован
 	repeat_button.disabled = true
 	repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0)
-	repeat_button.pressed.connect(_on_repeat_button_pressed)
 
-	# Создаём плеер для звука удаления
+	# Создаём плеер для звука удаления карточки
 	delete_sfx_player = AudioStreamPlayer.new()
-	delete_sfx_player.stream = load("res://assets/sounds/lesson3/deleteCard.mp3")
+	var delete_path := "res://assets/sounds/lesson3/deleteCard.mp3"
+	if ResourceLoader.exists(delete_path):
+		delete_sfx_player.stream = load(delete_path)
 	add_child(delete_sfx_player)
 
+
+# Возврат на карту.
+# ⭐ Останавливаем все звуки и блокируем кнопку от двойного нажатия.
 func _on_home_pressed() -> void:
-	# Небольшая пауза (0.12 сек), чтобы успела проиграться анимация нажатия на кнопку
+	home_button.disabled = true
+
+	voice_player.stop()
+	rhythm_player.stop()
+	song_player.stop()
+	if delete_sfx_player:
+		delete_sfx_player.stop()
+
+	# Небольшая пауза (0.12 сек), чтобы успела проиграться анимация нажатия
 	await get_tree().create_timer(0.12).timeout
-	
+
 	if ResourceLoader.exists(MAP_SCENE_PATH):
 		get_tree().change_scene_to_file(MAP_SCENE_PATH)
 	else:
 		push_error("Сцена карты не найдена: " + MAP_SCENE_PATH)
+		home_button.disabled = false
+
+
 # ============================================================
 # ⭐ ПАУЗА МЕЖДУ РЕПЛИКАМИ
 # ============================================================
@@ -86,6 +135,9 @@ func pause_between_replica() -> void:
 # ⭐ СТАРТ УРОКА
 # ============================================================
 func _on_start_button_pressed() -> void:
+	if start_button.disabled:
+		return
+	start_button.disabled = true
 	start_button.hide()
 
 	await play_ushastik_voice("greetingRhythmRu.mp3")
@@ -94,7 +146,9 @@ func _on_start_button_pressed() -> void:
 	await play_ushastik_voice("longSoundsRu.mp3")
 
 	# Предзагрузка песни
-	song_player.stream = load("res://assets/sounds/lesson3/songPiano.mp3")
+	var song_path := "res://assets/sounds/lesson3/songPiano.mp3"
+	if ResourceLoader.exists(song_path):
+		song_player.stream = load(song_path)
 
 	# Этапы
 	await _stage_1_hedgehogs()
@@ -146,6 +200,8 @@ func _stage_6_bees_and_claps() -> void:
 
 func _stage_7_task() -> void:
 	start_button.text = "Задание"
+	# Для повторного показа снова разрешаем кнопку
+	start_button.disabled = false
 	start_button.show()
 
 	var tween := create_tween()
@@ -153,10 +209,14 @@ func _stage_7_task() -> void:
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await tween.finished
 
-	if start_button.pressed.is_connected(_on_start_button_pressed):
-		start_button.pressed.disconnect(_on_start_button_pressed)
+	# Отвязываем старый обработчик «Начать»
+	if start_button.button_down.is_connected(_on_start_button_pressed):
+		start_button.button_down.disconnect(_on_start_button_pressed)
 
-	await start_button.pressed
+	# ⭐ ВАЖНО ДЛЯ МОБИЛЬНЫХ:
+	# Ждём button_down (касание), а не pressed (отпускание)
+	await start_button.button_down
+	start_button.disabled = true
 	start_button.hide()
 
 	rhythm_box.hide()
@@ -173,17 +233,24 @@ func _stage_7_task() -> void:
 
 # ⭐ Игровой раунд: перетаскивание карточек
 func _stage_8_drag_game() -> void:
-	repeat_button.disabled = false
-	repeat_button.modulate = Color(1, 1, 1, 1)
+	# Пока Ушастик озвучивает задание, кнопки выключены
 	check_button.disabled = true
+	repeat_button.disabled = true
+	repeat_button.modulate = Color(0.5, 0.5, 0.5, 1.0)
 
 	clear_slots()
 
 	# Ушастик загадывает ритм
 	await play_random_task_sequence()
 
-	# Разблокируем карточки
+	# После озвучки включаем повтор и разблокируем карточки
+	repeat_button.disabled = false
+	repeat_button.modulate = Color(1, 1, 1, 1)
 	set_inventory_locked(false)
+
+	# Обновляем состояние кнопки «Проверить» (слоты пустые -> disabled)
+	_on_slot_updated()
+
 	print("Карточки разблокированы! Ждем, пока ребенок заполнит слоты.")
 
 
@@ -208,6 +275,8 @@ func clear_slots() -> void:
 func _on_check_button_pressed() -> void:
 	# В свободном режиме кнопка не работает
 	if lesson_stage == 2:
+		return
+	if check_button.disabled:
 		return
 
 	var user_sequence: Array[String] = []
@@ -264,13 +333,15 @@ func _on_check_button_pressed() -> void:
 		clear_slots()
 		await pause_between_replica()
 
+		# Повторяем последовательность (кнопки остаются заблокированными)
 		await play_random_task_sequence(true)
 
 		# Разблокируем всё для новой попытки
 		set_inventory_locked(false)
-		check_button.disabled = false
+		check_button.disabled = true # слоты пустые, проверить нельзя
 		repeat_button.disabled = false
 		repeat_button.modulate = Color(1, 1, 1, 1)
+		_on_slot_updated()
 
 
 # ============================================================
@@ -285,7 +356,7 @@ func _enter_free_mode() -> void:
 	check_button.disabled = true
 	check_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	# 3. Разблокируем карточки, повтор отключаем (как было в уроке)
+	# 3. Разблокируем карточки, повтор отключаем
 	set_inventory_locked(false)
 	repeat_button.disabled = true
 	repeat_button.modulate = Color(1, 1, 1, 1)
@@ -295,7 +366,12 @@ func _enter_free_mode() -> void:
 # ⭐ УНИВЕРСАЛЬНЫЕ ФУНКЦИИ
 # ============================================================
 func play_sequence(sound_name: String, start_idx: int, with_claps: bool = false) -> void:
-	voice_player.stream = load("res://assets/sounds/lesson3/" + sound_name)
+	var sound_path := "res://assets/sounds/lesson3/" + sound_name
+	if not ResourceLoader.exists(sound_path):
+		print("⚠️ Звук не найден: ", sound_path)
+		return
+
+	voice_player.stream = load(sound_path)
 	song_player.play()
 
 	var sound_length: float = voice_player.stream.get_length()
@@ -382,7 +458,11 @@ func play_random_task_sequence(is_replay: bool = false) -> void:
 	print("Задание озвучено!")
 
 
+# Повтор последовательности.
+# ⭐ Защита от двойного нажатия и правильная блокировка кнопок.
 func _on_repeat_button_pressed() -> void:
+	if repeat_button.disabled:
+		return
 	if voice_player.playing or song_player.playing:
 		return
 
@@ -436,15 +516,19 @@ func setup_cards() -> void:
 		card.hide()
 
 
+# Блокировка/разблокировка перетаскиваемых карточек.
+# ⭐ На мобильных важно, чтобы can_drag корректно переключался:
+# если can_drag = false, карточка не должна перехватывать drag.
 func set_inventory_locked(is_locked: bool) -> void:
 	for box_name in ["HedgehogsBox", "BeesBox"]:
-		var box = bottom_inventory_container.get_node(box_name)
+		var box = bottom_inventory_container.get_node_or_null(box_name)
 		if box:
 			for card in box.get_children():
 				card.can_drag = not is_locked
 				card.modulate = Color(0.5, 0.5, 0.5, 1.0) if is_locked else Color(1, 1, 1, 1)
 
 
+# Обновление доступности кнопки «Проверить» в зависимости от заполненности слотов
 func _on_slot_updated() -> void:
 	if lesson_stage == 2:
 		return

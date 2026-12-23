@@ -10,6 +10,14 @@ extends Control
 # - Верный ритм даёт морковку (через LessonProgress), 3 морковки = победа.
 # - В конце — свободный режим (раунды из 3 и 4 карточек без морковок).
 # - Реплики Ушастика звучат с паузой 1 сек до и после (как в уроке 7).
+#
+# ⭐ ИСПРАВЛЕНИЯ ДЛЯ МОБИЛЬНЫХ УСТРОЙСТВ:
+# 1. Тапы по пеньку собираются через button_down, а не pressed.
+# 2. Добавлен дебаунс MIN_TAP_INTERVAL_MSEC, чтобы один тап на телефоне
+#    не засчитывался дважды (touch + эмуляция мыши).
+# 3. У пальца-подсказки выставляется mouse_filter = IGNORE, чтобы он
+#    не перехватывал касания по пеньку на мобильных.
+# 4. В StumpButton исправлена пульсация (см. StumpButton.gd).
 # ============================================================
 
 # ------------------------------------------------------------
@@ -29,8 +37,8 @@ const TAP_TOLERANCE := 0.5
 
 # Тайминги сбора тапов:
 # TAP_TIMEOUT — сколько ждать первого тапа, прежде чем показать подсказку пальцем
-# SILENCE_AFTER_ENOUGH — пауза тишины, после которой ввод считается завершённым (тапов достаточно)
-# SILENCE_AFTER_PARTIAL — пауза тишины, если тапов меньше нужного (даём шанс достучать)
+# SILENCE_AFTER_ENOUGH — пауза тишины, после которой ввод считается завершённым
+# SILENCE_AFTER_PARTIAL — пауза тишины, если тапов меньше нужного
 # DELAY_BETWEEN_CARDS — пауза между озвучкой карточек животных
 const TAP_TIMEOUT := 5.0
 const SILENCE_AFTER_ENOUGH := 0.7
@@ -39,6 +47,11 @@ const DELAY_BETWEEN_CARDS := 0.5
 
 # Пауза до и после каждой реплики Ушастика (сек)
 const REPLICA_PAUSE := 1.0
+
+# ⭐ Минимальный интервал между тапами (мс).
+# Защищает от двойного срабатывания на мобильных устройствах,
+# когда одно касание может сгенерировать несколько событий.
+const MIN_TAP_INTERVAL_MSEC := 150
 
 # ------------------------------------------------------------
 # ССЫЛКИ НА УЗЛЫ СЦЕНЫ
@@ -60,6 +73,7 @@ const REPLICA_PAUSE := 1.0
 @onready var home_button: Button = $MarginContainer/VBoxContainer/PanelContainer/HBoxContainer/HomeButton
 
 const MAP_SCENE_PATH := "res://scenes/map.tscn"
+
 # ------------------------------------------------------------
 # ПЕРЕМЕННЫЕ СОСТОЯНИЯ
 # ------------------------------------------------------------
@@ -71,6 +85,9 @@ var _collecting_taps: bool = false          # сейчас идёт сбор т�
 var _collected_taps: Array[float] = []      # временные метки тапов (сек от старта сбора)
 var _repeat_requested: bool = false         # нажата кнопка «Повтор» во время сбора
 
+# ⭐ Время последнего засчитанного тапа (мс) для дебаунса на мобильных
+var _last_tap_msec: int = 0
+
 # Компонент прогресса урока (морковки, победа, конфетти)
 var progress: LessonProgress
 
@@ -79,11 +96,20 @@ var progress: LessonProgress
 # ИНИЦИАЛИЗАЦИЯ
 # ============================================================
 func _ready() -> void:
+	# Кнопка «Домой» — возврат на карту
 	home_button.pressed.connect(_on_home_pressed)
+
 	# Создаём общий компонент прогресса и подключаем его к сцене урока
 	progress = LessonProgress.new()
 	add_child(progress)
 	progress.setup(self)
+
+	# ⭐ ВАЖНО ДЛЯ МОБИЛЬНЫХ:
+	# Палец-подсказка лежит внутри StumpButton. Если у него mouse_filter = STOP
+	# (по умолчанию), он будет перехватывать касания по пеньку на телефоне.
+	# Выставляем IGNORE, чтобы все тапы доходили до кнопки.
+	if finger:
+		finger.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Прячем всё лишнее до старта
 	cards_container_v_box.hide()
@@ -109,14 +135,16 @@ func _ready() -> void:
 	repeat_button.pressed.connect(func(): _repeat_requested = true)
 	_set_repeat_enabled(false)
 
+
+# Возврат на карту с небольшой задержкой для анимации нажатия
 func _on_home_pressed() -> void:
-	# Небольшая пауза (0.12 сек), чтобы успела проиграться анимация нажатия на кнопку
 	await get_tree().create_timer(0.12).timeout
-	
+
 	if ResourceLoader.exists(MAP_SCENE_PATH):
 		get_tree().change_scene_to_file(MAP_SCENE_PATH)
 	else:
 		push_error("Сцена карты не найдена: " + MAP_SCENE_PATH)
+
 
 # ============================================================
 # ОСНОВНОЙ СЦЕНАРИЙ УРОКА
@@ -249,11 +277,14 @@ func _execute_round(combo: Array, is_free_mode: bool) -> void:
 
 	# Цикл попыток, пока ребёнок не простучит ритм верно
 	while true:
+		# Разблокируем пенёк и запускаем пульсацию
 		stump_button.set_locked(false)
 		stump_button.start_pulse()
 
+		# Ждём ввод ритма
 		var correct: bool = await _wait_for_card_sequence(combo)
 
+		# Блокируем пенёк после ввода
 		stump_button.set_locked(true)
 		stump_button.stop_pulse()
 
@@ -271,8 +302,6 @@ func _execute_round(combo: Array, is_free_mode: bool) -> void:
 
 	# Верно: successRu.mp3 + прыжок Ушастика.
 	# Внутри progress.on_correct_answer() вызывается color_next_carrot().
-	# В свободном режиме все 3 морковки уже закрашены, поэтому
-	# color_next_carrot() ничего не изменит.
 	await progress.on_correct_answer()
 
 	if is_free_mode:
@@ -318,11 +347,16 @@ func _wait_for_card_sequence(sequence: Array) -> bool:
 	while not done:
 		# Начинаем новый сбор тапов
 		_collected_taps.clear()
+		_last_tap_msec = 0  # ⭐ Сбрасываем дебаунс для нового сбора
 		_collecting_taps = true
 
-		if stump_button.pressed.is_connected(_on_tap_collector):
-			stump_button.pressed.disconnect(_on_tap_collector)
-		stump_button.pressed.connect(_on_tap_collector)
+		# ⭐ ВАЖНО ДЛЯ МОБИЛЬНЫХ:
+		# Подключаемся к button_down, а не к pressed.
+		# button_down приходит в момент касания и не отменяется,
+		# если палец слегка сместился при отпускании.
+		if stump_button.button_down.is_connected(_on_tap_collector):
+			stump_button.button_down.disconnect(_on_tap_collector)
+		stump_button.button_down.connect(_on_tap_collector)
 
 		var collection_start: float = Time.get_ticks_msec() / 1000.0
 		var last_tap_time: float = collection_start
@@ -369,7 +403,9 @@ func _wait_for_card_sequence(sequence: Array) -> bool:
 			if now - collection_start > 30.0:
 				break
 
-		stump_button.pressed.disconnect(_on_tap_collector)
+		# Отключаем сборщик тапов
+		if stump_button.button_down.is_connected(_on_tap_collector):
+			stump_button.button_down.disconnect(_on_tap_collector)
 		_collecting_taps = false
 
 		if repeat_hint:
@@ -437,12 +473,21 @@ func _build_expected_intervals(sequence: Array) -> Array:
 # ============================================================
 # ВИЗУАЛЬНЫЕ И ЗВУКОВЫЕ ПОМОЩНИКИ
 # ============================================================
-# Коллектор тапов: записывает время каждого нажатия по пеньку
+# Коллектор тапов: записывает время каждого нажатия по пеньку.
+# ⭐ Дебаунс: на мобильных одно касание может прийти дважды
+# (touch + эмуляция мыши), поэтому игнорируем события чаще 150 мс.
 func _on_tap_collector() -> void:
 	if not _collecting_taps:
 		return
 
-	_collected_taps.append(Time.get_ticks_msec() / 1000.0)
+	var now_msec: int = Time.get_ticks_msec()
+
+	# Защита от двойного события на мобильных
+	if now_msec - _last_tap_msec < MIN_TAP_INTERVAL_MSEC:
+		return
+	_last_tap_msec = now_msec
+
+	_collected_taps.append(now_msec / 1000.0)
 
 
 # Показ пальцем правильного ритма по очереди для каждой карточки
